@@ -128,17 +128,17 @@ export function CostCharts({ result }: CostChartsProps) {
               >
                 <XAxis
                   type="number"
-                  tick={{ fontSize: 11, fill: "#64748B" }}
+                  tick={{ fontSize: 11, fill: "#6B7584" }}
                   tickFormatter={(v: number) => `$${v}`}
-                  axisLine={{ stroke: "#D8E0E8" }}
+                  axisLine={{ stroke: "#DDE2E9" }}
                   tickLine={false}
                 />
                 <YAxis
                   type="category"
                   dataKey="label"
                   width={120}
-                  tick={{ fontSize: 11, fill: "#0F172A" }}
-                  axisLine={{ stroke: "#D8E0E8" }}
+                  tick={{ fontSize: 11, fill: "#141920" }}
+                  axisLine={{ stroke: "#DDE2E9" }}
                   tickLine={false}
                 />
                 <Tooltip
@@ -148,7 +148,7 @@ export function CostCharts({ result }: CostChartsProps) {
                   ]}
                   contentStyle={{
                     backgroundColor: "#FFFFFF",
-                    borderColor: "#D8E0E8",
+                    borderColor: "#DDE2E9",
                     borderRadius: "6px",
                     fontSize: "12px",
                   }}
@@ -206,7 +206,7 @@ export function CostCharts({ result }: CostChartsProps) {
                     ]}
                     contentStyle={{
                       backgroundColor: "#FFFFFF",
-                      borderColor: "#D8E0E8",
+                      borderColor: "#DDE2E9",
                       borderRadius: "6px",
                       fontSize: "12px",
                     }}

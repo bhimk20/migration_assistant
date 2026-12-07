@@ -86,13 +86,13 @@ export function PricingDashboard({
   if (error) {
     return (
       <div
-        className="flex flex-col items-start justify-between gap-4 rounded-lg border border-crimson/30 bg-surface p-6 sm:flex-row sm:items-center"
+        className="flex flex-col items-start justify-between gap-4 rounded-lg border border-[#fecdd3] bg-[#fff1f2] p-6 sm:flex-row sm:items-center"
         role="alert"
       >
         <div className="flex items-start gap-3">
           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-crimson" />
           <div>
-            <h3 className="text-sm font-semibold text-ink">
+            <h3 className="text-sm font-semibold text-crimson">
               Failed to load pricing estimate
             </h3>
             <p className="mt-1 text-xs text-ink-secondary">{error.message}</p>
@@ -101,7 +101,7 @@ export function PricingDashboard({
         <button
           type="button"
           onClick={onRetry}
-          className="inline-flex items-center gap-1.5 rounded-md bg-cobalt px-3 py-1.5 text-xs font-medium text-white hover:bg-cobalt-hover"
+          className="inline-flex items-center gap-1.5 rounded-md bg-cobalt px-3 py-1.5 text-xs font-semibold text-white hover:bg-cobalt-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobalt"
         >
           <RefreshCw className="h-3.5 w-3.5" />
           <span>Retry</span>

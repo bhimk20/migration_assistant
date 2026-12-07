@@ -10,9 +10,9 @@ import {
 import type { ServiceFlowNode } from "./types";
 
 const CATEGORY_STRIPE_COLOR: Record<ComponentCategory, string> = {
-  "Edge & Network": "#0F62FE",
+  "Edge & Network": "#C8102E",
   Compute: "#334155",
-  Data: "#0E7C66",
+  Data: "#047857",
 };
 
 function ServiceNodeComponent({ id, data, selected }: NodeProps<ServiceFlowNode>) {
@@ -35,10 +35,10 @@ function ServiceNodeComponent({ id, data, selected }: NodeProps<ServiceFlowNode>
   return (
     <div
       className={[
-        "relative w-[264px] rounded-md border bg-white text-[#0F172A] shadow-xs transition-shadow overflow-hidden",
+        "relative w-[264px] rounded-lg border bg-white text-[#141920] shadow-xs transition-shadow overflow-hidden",
         isSelected
-          ? "border-[#0F62FE] ring-2 ring-[#0F62FE]/30"
-          : "border-[#D8E0E8] hover:border-[#94A3B8]",
+          ? "border-[#C8102E] ring-2 ring-[#C8102E]/25"
+          : "border-[#DDE2E9] hover:border-[#94A3B8]",
       ].join(" ")}
       style={
         isLR
@@ -49,14 +49,14 @@ function ServiceNodeComponent({ id, data, selected }: NodeProps<ServiceFlowNode>
       <Handle
         type="target"
         position={targetPosition}
-        className="!h-2.5 !w-2.5 !border-2 !border-white !bg-[#64748B]"
+        className="!h-2.5 !w-2.5 !border-2 !border-white !bg-[#6B7584]"
       />
 
       <div className="px-3 py-2.5 space-y-1.5">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <span
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#E2E8F0] bg-[#F8FAFC]"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#DDE2E9] bg-[#F5F6F8]"
               aria-hidden="true"
             >
               <AzureServiceIcon
@@ -66,43 +66,43 @@ function ServiceNodeComponent({ id, data, selected }: NodeProps<ServiceFlowNode>
               />
             </span>
             <div className="min-w-0">
-              <div className="truncate text-[13px] font-semibold leading-tight text-[#0F172A]">
+              <div className="truncate text-[13px] font-semibold leading-tight text-[#141920]">
                 {displayName}
               </div>
-              <div className="truncate font-mono text-[11px] leading-tight text-[#64748B]">
+              <div className="truncate font-mono text-[11px] leading-tight text-[#6B7584]">
                 {component.id}
               </div>
             </div>
           </div>
 
           {hasHa && (
-            <span className="shrink-0 rounded bg-[#EEF2F6] px-1.5 py-0.5 text-[10px] font-medium text-[#334155]">
+            <span className="shrink-0 rounded-md border border-[#DDE2E9] bg-[#EEF1F5] px-1.5 py-0.5 text-[10px] font-medium text-[#424B57]">
               HA
             </span>
           )}
         </div>
 
-        <p className="truncate text-[11px] text-[#475569]">
+        <p className="truncate text-[11px] text-[#424B57]">
           {summarizeComponent(component)}
         </p>
 
         {pricing && (
           <div className="flex items-center justify-between gap-2 pt-0.5">
-            <div className="min-w-0 truncate text-[11px] text-[#475569]">
-              <span className="font-medium text-[#0F172A]">{pricing.service}</span>
+            <div className="min-w-0 truncate text-[11px] text-[#424B57]">
+              <span className="font-medium text-[#141920]">{pricing.service}</span>
               {pricing.sku ? (
-                <span className="ml-1 font-mono text-[10px] text-[#64748B]">
+                <span className="ml-1 font-mono text-[10px] text-[#6B7584]">
                   {pricing.sku}
                 </span>
               ) : null}
             </div>
 
             {pricing.unpriced ? (
-              <span className="shrink-0 rounded bg-[#FEF3C7] px-1.5 py-0.5 text-[11px] font-medium text-[#B45309]">
+              <span className="shrink-0 rounded-md border border-[#B45309]/25 bg-[#FFFBEB] px-1.5 py-0.5 text-[11px] font-medium text-[#B45309]">
                 Unpriced
               </span>
             ) : (
-              <span className="shrink-0 rounded bg-[#EEF2F6] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#0F172A] tabular-nums">
+              <span className="shrink-0 rounded-md border border-[#DDE2E9] bg-[#EEF1F5] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#141920] tabular-nums">
                 {formatCurrency(pricing.cost)}
               </span>
             )}
@@ -111,7 +111,7 @@ function ServiceNodeComponent({ id, data, selected }: NodeProps<ServiceFlowNode>
       </div>
 
       {clampedShare !== null && pricing && !pricing.unpriced && (
-        <div className="h-[3px] w-full bg-[#EEF2F6]" aria-hidden="true">
+        <div className="h-[3px] w-full bg-[#EEF1F5]" aria-hidden="true">
           <div
             className="h-full transition-all"
             style={{
@@ -125,7 +125,7 @@ function ServiceNodeComponent({ id, data, selected }: NodeProps<ServiceFlowNode>
       <Handle
         type="source"
         position={sourcePosition}
-        className="!h-2.5 !w-2.5 !border-2 !border-white !bg-[#0F62FE]"
+        className="!h-2.5 !w-2.5 !border-2 !border-white !bg-[#C8102E]"
       />
     </div>
   );

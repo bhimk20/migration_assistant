@@ -32,9 +32,13 @@ const REGION_OPTIONS: { value: NeutralRegion; label: string }[] = [
 
 function SizingValue({ value }: { value: number | null | undefined }) {
   if (value === null || value === undefined) {
-    return <span className="text-amber-warn font-medium">Unresolved</span>;
+    return (
+      <span className="inline-flex items-center rounded-md border border-amber-warn/25 bg-amber-tint px-1.5 py-0.5 text-xs font-medium text-amber-warn">
+        Unresolved
+      </span>
+    );
   }
-  return <span className="font-mono tabular-nums text-ink">{value}</span>;
+  return <span className="font-mono text-xs tabular-nums text-ink">{value}</span>;
 }
 
 function summarizeEvidence(evidence: Record<string, unknown>): string {
@@ -81,7 +85,10 @@ export function BomPanel({
 
   if (error) {
     return (
-      <div className="rounded border border-crimson/30 bg-crimson/5 p-4 flex items-start gap-2.5 text-xs">
+      <div
+        role="alert"
+        className="rounded-lg border border-[#fecdd3] bg-[#fff1f2] p-4 flex items-start gap-2.5 text-xs"
+      >
         <AlertCircle className="h-4 w-4 text-crimson shrink-0 mt-0.5" aria-hidden="true" />
         <div>
           <p className="font-semibold text-crimson">Failed to load Cost BOM</p>
@@ -100,26 +107,26 @@ export function BomPanel({
   return (
     <div className="space-y-5">
       {/* Action bar */}
-      <div className="rounded border border-border bg-surface px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-lg border border-border bg-surface px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <label className="inline-flex items-center gap-2 text-xs text-ink-secondary cursor-pointer select-none">
           <input
             type="checkbox"
             checked={includeRetired}
             onChange={(e) => onToggleIncludeRetired(e.target.checked)}
-            className="rounded border-border text-cobalt focus:ring-cobalt"
+            className="rounded border-border accent-cobalt focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobalt"
           />
           <span>Include retired servers</span>
         </label>
 
-        <div className="flex items-center gap-2">
-          <label htmlFor="bom-region" className="text-xs text-ink-muted">
+        <div className="flex flex-wrap items-center gap-2">
+          <label htmlFor="bom-region" className="text-xs font-medium text-ink-muted">
             Target region
           </label>
           <select
             id="bom-region"
             value={region}
             onChange={(e) => onRegionChange(e.target.value as NeutralRegion)}
-            className="h-8 rounded border border-border bg-canvas px-2.5 text-xs text-ink focus:border-cobalt focus:outline-none"
+            className="min-h-8 py-1 rounded-md border border-border bg-canvas px-2.5 text-xs text-ink focus:border-cobalt focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-cobalt transition-colors"
           >
             {REGION_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -132,7 +139,7 @@ export function BomPanel({
             type="button"
             onClick={onOpenInEstimator}
             disabled={!canOpenEstimator || isOpeningSpec}
-            className="h-8 px-3.5 rounded bg-cobalt hover:bg-cobalt-hover text-white text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-50"
+            className="min-h-8 px-3.5 py-1 rounded-md bg-cobalt hover:bg-cobalt-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-2xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobalt disabled:opacity-50"
           >
             {isOpeningSpec ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -145,8 +152,12 @@ export function BomPanel({
       </div>
 
       {specError && (
-        <div className="rounded border border-crimson/30 bg-crimson/5 px-4 py-2.5 text-xs text-crimson">
-          {specError}
+        <div
+          role="alert"
+          className="rounded-lg border border-[#fecdd3] bg-[#fff1f2] px-4 py-2.5 flex items-start gap-2 text-xs text-crimson"
+        >
+          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+          <span>{specError}</span>
         </div>
       )}
 
@@ -160,19 +171,21 @@ export function BomPanel({
           defaultOpen
           contentClassName="px-4 py-2"
         >
-          <div className="divide-y divide-amber-warn/15 text-xs">
+          <div className="divide-y divide-amber-warn/15 text-[13px]">
             {data.unresolved_sizing.map((item) => (
               <div
                 key={item.resource_id}
-                className="py-1.5 flex items-baseline justify-between gap-4"
+                className="py-2 flex items-baseline justify-between gap-4"
               >
                 <div>
-                  <span className="font-mono font-medium text-ink">{item.hostname}</span>
+                  <span className="font-mono text-xs font-medium text-ink">
+                    {item.hostname}
+                  </span>
                   <span className="text-ink-secondary ml-2">
                     Missing: {item.missing_fields.join(", ")}
                   </span>
                 </div>
-                <span className="text-[11px] text-ink-muted">{item.reason}</span>
+                <span className="text-xs text-ink-muted">{item.reason}</span>
               </div>
             ))}
           </div>
@@ -190,38 +203,55 @@ export function BomPanel({
           <p className="px-4 py-6 text-xs text-ink-muted">No dedicated servers.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-canvas text-[11px] font-medium text-ink-muted border-b border-border">
+            <table className="w-full text-left border-collapse">
+              <thead className="bg-[#F7F8FA] text-xs font-medium text-ink-secondary border-b border-border">
                 <tr>
-                  <th className="px-4 py-2">Hostname</th>
-                  <th className="px-4 py-2">Component</th>
-                  <th className="px-4 py-2 text-right">vCPU</th>
-                  <th className="px-4 py-2 text-right">RAM (GB)</th>
-                  <th className="px-4 py-2 text-right">Disk (GB)</th>
-                  <th className="px-4 py-2">Status</th>
-                  <th className="px-4 py-2">Sizing Sources</th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">
+                    Hostname
+                  </th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">
+                    Component
+                  </th>
+                  <th scope="col" className="px-4 py-2.5 text-right font-medium">
+                    vCPU
+                  </th>
+                  <th scope="col" className="px-4 py-2.5 text-right font-medium">
+                    RAM (GB)
+                  </th>
+                  <th scope="col" className="px-4 py-2.5 text-right font-medium">
+                    Disk (GB)
+                  </th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">
+                    Status
+                  </th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">
+                    Sizing Sources
+                  </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border/60">
+              <tbody className="divide-y divide-border/70 text-[13px]">
                 {data.dedicated_resources.map((item) => (
-                  <tr key={item.resource_id} className="hover:bg-canvas/60">
-                    <td className="px-4 py-2.5 font-mono font-medium text-ink">
+                  <tr
+                    key={item.resource_id}
+                    className="transition-colors hover:bg-canvas/70"
+                  >
+                    <td className="px-4 py-3 font-mono text-xs font-medium text-ink">
                       {item.hostname}
                     </td>
-                    <td className="px-4 py-2.5 text-ink-secondary">
+                    <td className="px-4 py-3 text-ink-secondary">
                       {[item.component_type, item.technology].filter(Boolean).join(" · ") || "—"}
                     </td>
-                    <td className="px-4 py-2.5 text-right">
+                    <td className="px-4 py-3 text-right">
                       <SizingValue value={item.cpu} />
                     </td>
-                    <td className="px-4 py-2.5 text-right">
+                    <td className="px-4 py-3 text-right">
                       <SizingValue value={item.ram_gb} />
                     </td>
-                    <td className="px-4 py-2.5 text-right">
+                    <td className="px-4 py-3 text-right">
                       <SizingValue value={item.disk_gb} />
                     </td>
-                    <td className="px-4 py-2.5 text-ink-secondary">{item.status}</td>
-                    <td className="px-4 py-2.5 font-mono text-[11px] text-ink-muted">
+                    <td className="px-4 py-3 text-ink-secondary">{item.status}</td>
+                    <td className="px-4 py-3 font-mono text-xs text-ink-muted">
                       {summarizeEvidence(item.source_evidence)}
                     </td>
                   </tr>
@@ -251,40 +281,59 @@ export function BomPanel({
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-canvas text-[11px] font-medium text-ink-muted border-b border-border">
+            <table className="w-full text-left border-collapse">
+              <thead className="bg-[#F7F8FA] text-xs font-medium text-ink-secondary border-b border-border">
                 <tr>
-                  <th className="px-4 py-2">Hostname</th>
-                  <th className="px-4 py-2 text-right">Share</th>
-                  <th className="px-4 py-2">Allocation Flag</th>
-                  <th className="px-4 py-2 text-right">Alloc. vCPU</th>
-                  <th className="px-4 py-2 text-right">Alloc. RAM (GB)</th>
-                  <th className="px-4 py-2 text-right">Alloc. Disk (GB)</th>
-                  <th className="px-4 py-2">Sizing Sources</th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">
+                    Hostname
+                  </th>
+                  <th scope="col" className="px-4 py-2.5 text-right font-medium">
+                    Share
+                  </th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">
+                    Allocation Flag
+                  </th>
+                  <th scope="col" className="px-4 py-2.5 text-right font-medium">
+                    Alloc. vCPU
+                  </th>
+                  <th scope="col" className="px-4 py-2.5 text-right font-medium">
+                    Alloc. RAM (GB)
+                  </th>
+                  <th scope="col" className="px-4 py-2.5 text-right font-medium">
+                    Alloc. Disk (GB)
+                  </th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">
+                    Sizing Sources
+                  </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border/60">
+              <tbody className="divide-y divide-border/70 text-[13px]">
                 {data.shared_resources.map((item) => (
-                  <tr key={item.resource_id} className="hover:bg-canvas/60">
-                    <td className="px-4 py-2.5 font-mono font-medium text-ink">
+                  <tr
+                    key={item.resource_id}
+                    className="transition-colors hover:bg-canvas/70"
+                  >
+                    <td className="px-4 py-3 font-mono text-xs font-medium text-ink">
                       {item.hostname}
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-ink-secondary">
+                    <td className="px-4 py-3 text-right font-mono text-xs tabular-nums text-ink-secondary">
                       {item.distinct_app_count ? `1/${item.distinct_app_count}` : item.allocation_share ?? "—"}
                     </td>
-                    <td className="px-4 py-2.5 font-mono text-[11px] text-amber-warn">
-                      {item.allocation_flag ?? "shared_allocation"}
+                    <td className="px-4 py-3">
+                      <span className="inline-flex items-center rounded-md border border-amber-warn/25 bg-amber-tint px-2 py-0.5 font-mono text-xs font-medium text-amber-warn">
+                        {item.allocation_flag ?? "shared_allocation"}
+                      </span>
                     </td>
-                    <td className="px-4 py-2.5 text-right">
+                    <td className="px-4 py-3 text-right">
                       <SizingValue value={item.allocated_cpu} />
                     </td>
-                    <td className="px-4 py-2.5 text-right">
+                    <td className="px-4 py-3 text-right">
                       <SizingValue value={item.allocated_ram_gb} />
                     </td>
-                    <td className="px-4 py-2.5 text-right">
+                    <td className="px-4 py-3 text-right">
                       <SizingValue value={item.allocated_disk_gb} />
                     </td>
-                    <td className="px-4 py-2.5 font-mono text-[11px] text-ink-muted">
+                    <td className="px-4 py-3 font-mono text-xs text-ink-muted">
                       {summarizeEvidence(item.source_evidence)}
                     </td>
                   </tr>

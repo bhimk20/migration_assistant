@@ -30,8 +30,8 @@ function IdentityStatusBadge({ status }: { status: string }) {
     <span
       className={
         isMatched
-          ? "inline-flex items-center gap-1 rounded-full bg-emerald-tint px-2.5 py-0.5 text-xs font-medium text-emerald-save"
-          : "inline-flex items-center gap-1 rounded-full bg-amber-tint px-2.5 py-0.5 text-xs font-medium text-amber-warn"
+          ? "inline-flex items-center gap-1 rounded-md border border-emerald-save/25 bg-emerald-tint px-2 py-0.5 text-xs font-medium text-emerald-save"
+          : "inline-flex items-center gap-1 rounded-md border border-amber-warn/25 bg-amber-tint px-2 py-0.5 text-xs font-medium text-amber-warn"
       }
     >
       {isMatched ? (
@@ -52,8 +52,8 @@ function ValidationStatusBadge({ status }: { status: string }) {
     <span
       className={
         isConfirmed
-          ? "inline-flex items-center rounded-full bg-emerald-tint px-2 py-0.5 text-xs font-medium text-emerald-save"
-          : "inline-flex items-center rounded-full bg-amber-tint px-2 py-0.5 text-xs font-medium text-amber-warn"
+          ? "inline-flex items-center rounded-md border border-emerald-save/25 bg-emerald-tint px-2 py-0.5 text-xs font-medium text-emerald-save"
+          : "inline-flex items-center rounded-md border border-amber-warn/25 bg-amber-tint px-2 py-0.5 text-xs font-medium text-amber-warn"
       }
     >
       {status}
@@ -93,13 +93,13 @@ function PeerRow({ peer }: { peer: SharedPeerAssociation }) {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold text-ink">
+            <span className="text-[13px] font-semibold text-ink">
               {peer.peer_app_name}
             </span>
-            <span className="rounded bg-surface-subtle px-1.5 py-0.5 font-mono text-xs text-ink-secondary">
+            <span className="rounded-md border border-border/80 bg-surface px-1.5 py-0.5 font-mono text-xs text-ink-secondary">
               {peer.peer_app_id}
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-tint px-2 py-0.5 text-xs font-medium text-amber-warn">
+            <span className="inline-flex items-center gap-1 rounded-md border border-amber-warn/25 bg-amber-tint px-2 py-0.5 text-xs font-medium text-amber-warn">
               <GitBranch className="h-3 w-3" aria-hidden="true" />
               {peer.relationship || "SHARED_INFRASTRUCTURE"}
             </span>
@@ -109,7 +109,7 @@ function PeerRow({ peer }: { peer: SharedPeerAssociation }) {
       </div>
 
       <div className="mt-2.5">
-        <div className="mb-1 text-[11px] font-medium tracking-wide text-ink-muted uppercase">
+        <div className="mb-1 text-xs font-medium text-ink-muted">
           Association Path
         </div>
         <PathBreadcrumbs path={peer.path} />
@@ -131,7 +131,7 @@ function PeerRow({ peer }: { peer: SharedPeerAssociation }) {
 
 function SharedResourceCard({ resource }: { resource: SharedResourceItem }) {
   return (
-    <article className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+    <article className="rounded-lg border border-border bg-surface p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -139,7 +139,7 @@ function SharedResourceCard({ resource }: { resource: SharedResourceItem }) {
             <h3 className="text-base font-semibold text-ink">
               {resource.hostname}
             </h3>
-            <span className="rounded bg-surface-subtle px-2 py-0.5 font-mono text-xs text-ink-secondary">
+            <span className="rounded-md border border-border/80 bg-surface-subtle px-2 py-0.5 font-mono text-xs text-ink-secondary">
               {resource.resource_id}
             </span>
           </div>
@@ -161,7 +161,7 @@ function SharedResourceCard({ resource }: { resource: SharedResourceItem }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-subtle px-2.5 py-0.5 text-xs font-medium tabular-nums text-ink">
+          <span className="inline-flex items-center gap-1 rounded-md border border-border bg-surface-subtle px-2.5 py-0.5 text-xs font-medium tabular-nums text-ink">
             <Layers className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
             {resource.distinct_app_count}{" "}
             {resource.distinct_app_count === 1 ? "app" : "apps"}
@@ -192,7 +192,7 @@ function SharedResourceCard({ resource }: { resource: SharedResourceItem }) {
       )}
 
       <div className="mt-4 space-y-2">
-        <div className="text-xs font-semibold tracking-wide text-ink-secondary uppercase">
+        <div className="text-xs font-semibold text-ink-secondary">
           Peer Applications ({resource.peers.length})
         </div>
         <div className="space-y-2">
@@ -217,20 +217,20 @@ function RetiredHistoryRow({ item }: { item: RetiredSharedHistoryItem }) {
     <div className="rounded-lg border border-border bg-canvas p-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-semibold text-ink">{resourceLabel}</span>
+          <span className="text-[13px] font-semibold text-ink">{resourceLabel}</span>
           {resourceId && item.hostname && (
-            <span className="rounded bg-surface-subtle px-1.5 py-0.5 font-mono text-xs text-ink-secondary">
+            <span className="rounded-md border border-border/80 bg-surface px-1.5 py-0.5 font-mono text-xs text-ink-secondary">
               {resourceId}
             </span>
           )}
           <span className="text-xs text-ink-muted">→</span>
-          <span className="text-sm font-medium text-ink">
+          <span className="text-[13px] font-medium text-ink">
             {item.peer_app_name || item.peer_app_id}
           </span>
-          <span className="rounded bg-surface-subtle px-1.5 py-0.5 font-mono text-xs text-ink-secondary">
+          <span className="rounded-md border border-border/80 bg-surface px-1.5 py-0.5 font-mono text-xs text-ink-secondary">
             {item.peer_app_id}
           </span>
-          <span className="inline-flex items-center rounded-full bg-surface-subtle px-2 py-0.5 text-xs font-medium text-ink-secondary">
+          <span className="inline-flex items-center rounded-md border border-border/80 bg-surface-subtle px-2 py-0.5 text-xs font-medium text-ink-secondary">
             {item.relationship}
           </span>
         </div>
@@ -263,9 +263,9 @@ export function SharedInfraPanel({
   if (isLoading) {
     return (
       <div className="space-y-4" aria-busy="true" aria-label="Loading shared infrastructure">
-        <div className="h-16 animate-pulse rounded-xl border border-border bg-surface-subtle" />
-        <div className="h-44 animate-pulse rounded-xl border border-border bg-surface-subtle" />
-        <div className="h-44 animate-pulse rounded-xl border border-border bg-surface-subtle" />
+        <div className="h-16 animate-pulse rounded-lg border border-border bg-surface-subtle" />
+        <div className="h-44 animate-pulse rounded-lg border border-border bg-surface-subtle" />
+        <div className="h-44 animate-pulse rounded-lg border border-border bg-surface-subtle" />
       </div>
     );
   }
@@ -274,12 +274,12 @@ export function SharedInfraPanel({
     return (
       <div
         role="alert"
-        className="flex items-start gap-3 rounded-xl border border-crimson/30 bg-crimson/5 p-4 text-sm text-crimson"
+        className="flex items-start gap-3 rounded-lg border border-[#fecdd3] bg-[#fff1f2] p-4 text-sm text-crimson"
       >
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <div>
           <p className="font-semibold">Failed to load shared infrastructure</p>
-          <p className="mt-1 text-xs opacity-90">{error.message}</p>
+          <p className="mt-1 text-xs text-ink-secondary">{error.message}</p>
         </div>
       </div>
     );
@@ -287,7 +287,7 @@ export function SharedInfraPanel({
 
   if (!data) {
     return (
-      <div className="rounded-xl border border-border bg-surface p-8 text-center text-sm text-ink-muted">
+      <div className="rounded-lg border border-border bg-surface p-8 text-center text-sm text-ink-muted">
         Select an application to inspect shared infrastructure associations.
       </div>
     );
@@ -300,7 +300,7 @@ export function SharedInfraPanel({
     <div className="space-y-5">
       <div
         role="note"
-        className="flex items-start gap-3 rounded-xl border border-amber-warn/30 bg-amber-tint px-4 py-3 text-sm text-amber-warn"
+        className="flex items-start gap-3 rounded-lg border border-amber-warn/30 bg-amber-tint px-4 py-3 text-sm text-amber-warn"
       >
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <div className="space-y-0.5">

@@ -334,10 +334,10 @@ export function ExcelUploadSidebar({
           </h2>
           {schemas.length > 0 && (
             <span
-              className={`rounded px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums shrink-0 ${
+              className={`rounded-md border px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums shrink-0 ${
                 loadedSchemaCount === schemas.length
-                  ? "bg-emerald-tint text-emerald-save"
-                  : "bg-surface-subtle text-ink-muted"
+                  ? "border-emerald-save/25 bg-emerald-tint text-emerald-save"
+                  : "border-border/80 bg-surface-subtle text-ink-muted"
               }`}
             >
               {loadedSchemaCount}/{schemas.length}
@@ -350,7 +350,7 @@ export function ExcelUploadSidebar({
           onClick={onCollapse}
           aria-label="Collapse data sources sidebar"
           title="Collapse data sources sidebar"
-          className="h-7 w-7 rounded text-ink-muted hover:text-ink hover:bg-surface-subtle inline-flex items-center justify-center shrink-0 transition-colors"
+          className="h-7 w-7 rounded-md text-ink-muted hover:text-ink hover:bg-surface-subtle inline-flex items-center justify-center shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-cobalt"
         >
           <PanelRightClose className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -364,9 +364,9 @@ export function ExcelUploadSidebar({
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
           data-testid="excel-dropzone"
-          className={`rounded-md border border-dashed p-3.5 text-center transition-colors ${
+          className={`rounded-lg border border-dashed p-4 text-center transition-colors ${
             isDragging
-              ? "border-cobalt bg-cobalt/5"
+              ? "border-cobalt bg-cobalt/[0.04]"
               : "border-border bg-canvas/70 hover:border-cobalt/50"
           }`}
         >
@@ -403,7 +403,7 @@ export function ExcelUploadSidebar({
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading}
-              className="mt-0.5 min-h-7 px-3 py-1 rounded border border-border bg-surface hover:bg-surface-subtle text-xs font-medium text-ink transition-colors disabled:opacity-50"
+              className="mt-0.5 min-h-8 px-3 py-1 rounded-md border border-border bg-surface hover:bg-surface-subtle text-xs font-medium text-ink transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-cobalt disabled:opacity-50"
             >
               Choose files…
             </button>
@@ -414,13 +414,13 @@ export function ExcelUploadSidebar({
         {uploadFeedback.length > 0 && (
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                Upload Validation
+              <span className="text-xs font-semibold text-ink-secondary">
+                Upload validation
               </span>
               <button
                 type="button"
                 onClick={() => setUploadFeedback([])}
-                className="text-[11px] font-medium text-ink-muted hover:text-ink"
+                className="rounded-sm text-[11px] font-medium text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-cobalt"
               >
                 Clear
               </button>
@@ -440,7 +440,7 @@ export function ExcelUploadSidebar({
                 return item.accepted ? (
                   <div
                     key={`feedback-${item.filename}`}
-                    className="rounded border border-emerald-save/30 bg-emerald-tint/70 p-2.5 text-xs space-y-1"
+                    className="rounded-lg border border-emerald-save/25 bg-emerald-tint/60 p-2.5 text-xs space-y-1"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-start gap-1.5 min-w-0">
@@ -460,7 +460,7 @@ export function ExcelUploadSidebar({
                           )
                         }
                         aria-label={`Dismiss ${item.filename}`}
-                        className="text-ink-muted hover:text-ink shrink-0"
+                        className="rounded-sm text-ink-muted hover:text-ink shrink-0 focus-visible:outline-2 focus-visible:outline-cobalt"
                       >
                         <X className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
@@ -487,7 +487,7 @@ export function ExcelUploadSidebar({
                   <div
                     key={`feedback-${item.filename}`}
                     role="alert"
-                    className="rounded border border-crimson/30 bg-crimson/5 p-2.5 text-xs space-y-1.5"
+                    className="rounded-lg border border-[#fecdd3] bg-[#fff1f2] p-2.5 text-xs space-y-1.5"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-start gap-1.5 min-w-0">
@@ -507,7 +507,7 @@ export function ExcelUploadSidebar({
                           )
                         }
                         aria-label={`Dismiss ${item.filename}`}
-                        className="text-ink-muted hover:text-ink shrink-0"
+                        className="rounded-sm text-ink-muted hover:text-ink shrink-0 focus-visible:outline-2 focus-visible:outline-cobalt"
                       >
                         <X className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
@@ -531,7 +531,7 @@ export function ExcelUploadSidebar({
                             {item.missing_columns.map((col) => (
                               <span
                                 key={col}
-                                className="rounded border border-amber-warn/30 bg-amber-tint px-1.5 py-0.5 font-mono text-[10px] text-amber-warn"
+                                className="rounded-md border border-amber-warn/25 bg-amber-tint px-1.5 py-0.5 font-mono text-[10px] text-amber-warn"
                               >
                                 {col}
                               </span>
@@ -550,8 +550,8 @@ export function ExcelUploadSidebar({
         {/* Required Schemas Checklist */}
         <div className="space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-              Required Schemas
+            <span className="text-xs font-semibold text-ink-secondary">
+              Required schemas
             </span>
             {schemas.length > 0 && (
               <span className="font-mono text-[11px] text-ink-muted tabular-nums">
@@ -566,8 +566,12 @@ export function ExcelUploadSidebar({
               <span>Loading source schemas…</span>
             </div>
           ) : error ? (
-            <div className="rounded border border-crimson/30 bg-crimson/5 p-2.5 text-[11px] text-crimson">
-              Failed to load source schemas: {error.message}
+            <div
+              role="alert"
+              className="rounded-lg border border-[#fecdd3] bg-[#fff1f2] p-2.5 flex items-start gap-2 text-[11px] text-crimson"
+            >
+              <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>Failed to load source schemas: {error.message}</span>
             </div>
           ) : schemas.length === 0 ? (
             <p className="text-xs text-ink-muted">No source schemas reported.</p>
@@ -580,7 +584,7 @@ export function ExcelUploadSidebar({
                 return (
                   <div
                     key={schema.source}
-                    className="rounded border border-border bg-canvas/50 p-2.5 space-y-2"
+                    className="rounded-lg border border-border bg-canvas/50 p-3 space-y-2"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-start gap-2 min-w-0">
@@ -596,7 +600,7 @@ export function ExcelUploadSidebar({
                               {schema.label}
                             </span>
                             {schema.allow_multiple && (
-                              <span className="rounded bg-surface-subtle px-1.5 py-0.5 text-[10px] font-medium text-ink-muted border border-border/60">
+                              <span className="rounded-md bg-surface-subtle px-1.5 py-0.5 text-[10px] font-medium text-ink-muted border border-border/80">
                                 Multi-file
                               </span>
                             )}
@@ -608,10 +612,10 @@ export function ExcelUploadSidebar({
                       </div>
 
                       <span
-                        className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                        className={`shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-medium ${
                           isLoaded
-                            ? "bg-emerald-tint text-emerald-save"
-                            : "bg-amber-tint text-amber-warn"
+                            ? "border-emerald-save/25 bg-emerald-tint text-emerald-save"
+                            : "border-amber-warn/25 bg-amber-tint text-amber-warn"
                         }`}
                       >
                         {isLoaded ? "Loaded" : "Missing"}
@@ -625,7 +629,7 @@ export function ExcelUploadSidebar({
                           return (
                             <li
                               key={file.filename}
-                              className="rounded border border-border bg-surface px-2 py-1.5 flex items-center justify-between gap-2"
+                              className="rounded-md border border-border bg-surface px-2 py-1.5 flex items-center justify-between gap-2"
                             >
                               <div className="min-w-0">
                                 <div className="font-mono text-[11px] font-medium text-ink truncate" title={file.filename}>
@@ -645,7 +649,7 @@ export function ExcelUploadSidebar({
                                 disabled={isDeleting}
                                 aria-label={`Remove ${file.filename}`}
                                 title={`Remove ${file.filename}`}
-                                className="h-6 w-6 rounded text-ink-muted hover:text-crimson hover:bg-crimson/5 inline-flex items-center justify-center shrink-0 transition-colors disabled:opacity-40"
+                                className="h-6 w-6 rounded-md text-ink-muted hover:text-crimson hover:bg-[#fff1f2] inline-flex items-center justify-center shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-cobalt disabled:opacity-40"
                               >
                                 {isDeleting ? (
                                   <Loader2
@@ -676,7 +680,7 @@ export function ExcelUploadSidebar({
                       {schema.required_columns.map((col) => (
                         <span
                           key={col}
-                          className="rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] text-ink-secondary"
+                          className="rounded-md border border-border/80 bg-surface px-1.5 py-0.5 font-mono text-[10px] text-ink-secondary"
                         >
                           {col}
                         </span>
@@ -696,7 +700,7 @@ export function ExcelUploadSidebar({
           type="button"
           onClick={onRunIngest}
           disabled={isIngesting || isUploading}
-          className="w-full min-h-9 px-3 py-2 rounded bg-cobalt hover:bg-cobalt-hover text-white text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
+          className="w-full min-h-9 px-3 py-2 rounded-md bg-cobalt hover:bg-cobalt-hover text-white text-xs font-semibold shadow-2xs inline-flex items-center justify-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobalt disabled:opacity-50"
         >
           {isIngesting ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />

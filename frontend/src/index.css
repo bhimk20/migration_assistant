@@ -1,23 +1,23 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-canvas: #f8fafc;
+  --color-canvas: #f5f6f8;
   --color-surface: #ffffff;
-  --color-surface-subtle: #f1f5f9;
-  --color-border: #e2e8f0;
-  --color-ink: #0f172a;
-  --color-ink-secondary: #334155;
-  --color-ink-muted: #64748b;
-  --color-cobalt: #1d4ed8;
-  --color-cobalt-hover: #1e40af;
+  --color-surface-subtle: #eef1f5;
+  --color-border: #dde2e9;
+  --color-ink: #141920;
+  --color-ink-secondary: #424b57;
+  --color-ink-muted: #6b7584;
+  --color-cobalt: #c8102e;
+  --color-cobalt-hover: #a80d26;
   --color-emerald-save: #047857;
   --color-emerald-tint: #ecfdf5;
   --color-amber-warn: #b45309;
   --color-amber-tint: #fffbeb;
-  --color-crimson: #be123c;
+  --color-crimson: #9f1239;
 }
 
 @layer base {
@@ -42,15 +42,15 @@
   --xy-background-color: #ffffff;
   --xy-background-pattern-color: #cbd5e1;
   --xy-controls-button-background-color: #ffffff;
-  --xy-controls-button-background-color-hover: #f8fafc;
-  --xy-controls-button-color: #0f172a;
-  --xy-controls-button-color-hover: #0f172a;
-  --xy-controls-button-border-color: #e2e8f0;
+  --xy-controls-button-background-color-hover: #f5f6f8;
+  --xy-controls-button-color: #141920;
+  --xy-controls-button-color-hover: #141920;
+  --xy-controls-button-border-color: #dde2e9;
   --xy-minimap-background-color: #ffffff;
   --xy-minimap-mask-background-color: rgba(241, 245, 249, 0.72);
   --xy-minimap-node-background-color: #cbd5e1;
   --xy-edge-label-background-color: #ffffff;
-  --xy-edge-label-color: #0f172a;
+  --xy-edge-label-color: #141920;
   background-color: #ffffff;
 }
 

@@ -74,7 +74,7 @@ export function ReviewsDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close reviews drawer"
-            className="h-8 w-8 inline-flex items-center justify-center rounded border border-border bg-surface text-ink-secondary hover:bg-canvas hover:text-ink"
+            className="h-8 w-8 inline-flex items-center justify-center rounded-md border border-border bg-surface text-ink-secondary hover:bg-canvas hover:text-ink focus-visible:outline-2 focus-visible:outline-cobalt"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -128,16 +128,16 @@ export function ReviewsDrawer({
                       </div>
                     ) : (
                       <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse text-xs">
+                        <table className="w-full text-left border-collapse text-[13px]">
                           <thead>
-                            <tr className="border-b border-border bg-canvas text-[11px] font-medium text-ink-muted">
-                              <th className="py-2 px-3">Source</th>
-                              <th className="py-2 px-3">File : Row</th>
-                              <th className="py-2 px-3">Hostname</th>
-                              <th className="py-2 px-3">FQDN</th>
-                              <th className="py-2 px-3">IP</th>
-                              <th className="py-2 px-3">Serial</th>
-                              <th className="py-2 px-3">Status</th>
+                            <tr className="border-b border-border bg-[#F7F8FA] text-xs font-medium text-ink-secondary">
+                              <th scope="col" className="py-2 px-3 font-medium">Source</th>
+                              <th scope="col" className="py-2 px-3 font-medium">File : Row</th>
+                              <th scope="col" className="py-2 px-3 font-medium">Hostname</th>
+                              <th scope="col" className="py-2 px-3 font-medium">FQDN</th>
+                              <th scope="col" className="py-2 px-3 font-medium">IP</th>
+                              <th scope="col" className="py-2 px-3 font-medium">Serial</th>
+                              <th scope="col" className="py-2 px-3 font-medium">Status</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-border">
@@ -218,19 +218,19 @@ export function ReviewsDrawer({
                 <div className="border-t border-border divide-y divide-border">
                   {profileEntries.map(([sourceName, files]) => (
                     <div key={sourceName} className="p-4 space-y-2">
-                      <h3 className="text-xs font-semibold text-ink uppercase tracking-wider">
+                      <h3 className="text-xs font-semibold text-ink">
                         {sourceName}
                       </h3>
-                      <div className="overflow-x-auto rounded border border-border">
-                        <table className="w-full text-left border-collapse text-xs">
+                      <div className="overflow-x-auto rounded-md border border-border">
+                        <table className="w-full text-left border-collapse text-[13px]">
                           <thead>
-                            <tr className="border-b border-border bg-canvas text-[11px] font-medium text-ink-muted">
-                              <th className="py-1.5 px-3">File</th>
-                              <th className="py-1.5 px-3 text-right">Rows</th>
-                              <th className="py-1.5 px-3 text-right">
+                            <tr className="border-b border-border bg-[#F7F8FA] text-xs font-medium text-ink-secondary">
+                              <th scope="col" className="py-2 px-3 font-medium">File</th>
+                              <th scope="col" className="py-2 px-3 text-right font-medium">Rows</th>
+                              <th scope="col" className="py-2 px-3 text-right font-medium">
                                 Duplicates
                               </th>
-                              <th className="py-1.5 px-3 text-right">
+                              <th scope="col" className="py-2 px-3 text-right font-medium">
                                 Columns
                               </th>
                             </tr>

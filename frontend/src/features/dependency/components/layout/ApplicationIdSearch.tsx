@@ -173,7 +173,7 @@ export function ApplicationIdSearch({
               ? "Run ingest to search Application IDs…"
               : "Search by Application ID (e.g. APM0000001)…"
           }
-          className="w-full h-8 rounded border border-border bg-canvas pl-8 pr-8 font-mono text-xs text-ink placeholder:font-sans placeholder:text-ink-muted focus:border-cobalt focus:bg-surface focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className="w-full min-h-9 py-1.5 rounded-md border border-border bg-canvas pl-8 pr-8 font-mono text-xs text-ink placeholder:font-sans placeholder:text-ink-muted focus:border-cobalt focus:bg-surface focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-cobalt disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         />
 
         {isLoading && !needsIngest ? (
@@ -191,7 +191,7 @@ export function ApplicationIdSearch({
                 setIsOpen(false);
               }}
               aria-label="Clear Application ID search"
-              className="h-6 w-6 rounded text-ink-muted hover:text-ink hover:bg-surface-subtle inline-flex items-center justify-center absolute right-1.5 top-1/2 -translate-y-1/2 transition-colors"
+              className="h-6 w-6 rounded-md text-ink-muted hover:text-ink hover:bg-surface-subtle inline-flex items-center justify-center absolute right-1.5 top-1/2 -translate-y-1/2 transition-colors focus-visible:outline-2 focus-visible:outline-cobalt"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -200,7 +200,7 @@ export function ApplicationIdSearch({
       </div>
 
       {showDropdown && (
-        <div className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded-md border border-border bg-surface shadow-lg overflow-hidden">
+        <div className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded-lg border border-border bg-surface shadow-lg overflow-hidden">
           {visibleMatches.length === 0 ? (
             <div className="px-3.5 py-4 text-center text-xs text-ink-secondary">
               No applications matching ID{" "}
@@ -233,7 +233,7 @@ export function ApplicationIdSearch({
                       onClick={() => selectApplication(app.application_id)}
                       className={`px-3 py-2 cursor-pointer flex items-center justify-between gap-3 transition-colors ${
                         isHighlighted
-                          ? "bg-cobalt/8"
+                          ? "bg-cobalt/[0.06]"
                           : "bg-surface hover:bg-canvas"
                       }`}
                     >
@@ -252,12 +252,12 @@ export function ApplicationIdSearch({
 
                       <div className="flex items-center gap-1.5 shrink-0">
                         {app.environment && (
-                          <span className="rounded bg-surface-subtle px-1.5 py-0.5 text-[10px] font-medium text-ink-muted border border-border/60">
+                          <span className="rounded-md bg-surface-subtle px-1.5 py-0.5 text-[10px] font-medium text-ink-muted border border-border/80">
                             {app.environment}
                           </span>
                         )}
                         {isCurrent && (
-                          <span className="rounded bg-cobalt/10 px-1.5 py-0.5 text-[10px] font-medium text-cobalt">
+                          <span className="rounded-md border border-cobalt/25 bg-cobalt/[0.06] px-1.5 py-0.5 text-[10px] font-medium text-cobalt">
                             Active
                           </span>
                         )}

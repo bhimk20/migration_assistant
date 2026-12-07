@@ -31,7 +31,10 @@ export function ComponentsPanel({ data, isLoading, error }: ComponentsPanelProps
 
   if (error) {
     return (
-      <div className="rounded border border-crimson/30 bg-crimson/5 p-4 flex items-start gap-2.5 text-xs">
+      <div
+        role="alert"
+        className="rounded-lg border border-[#fecdd3] bg-[#fff1f2] p-4 flex items-start gap-2.5 text-xs"
+      >
         <AlertCircle className="h-4 w-4 text-crimson shrink-0 mt-0.5" aria-hidden="true" />
         <div>
           <p className="font-semibold text-crimson">Failed to load components</p>
@@ -67,57 +70,79 @@ export function ComponentsPanel({ data, isLoading, error }: ComponentsPanelProps
         </span>
       </div>
 
-      <section className="rounded border border-border bg-surface overflow-hidden">
+      <section className="rounded-lg border border-border bg-surface overflow-hidden">
         {rows.length === 0 ? (
           <p className="px-4 py-8 text-center text-xs text-ink-muted">
             No components classified for this application.
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-canvas text-[11px] font-medium text-ink-muted border-b border-border">
+            <table className="w-full text-left border-collapse">
+              <thead className="bg-[#F7F8FA] text-xs font-medium text-ink-secondary border-b border-border">
                 <tr>
-                  <th className="px-4 py-2">Tier</th>
-                  <th className="px-4 py-2">Technology</th>
-                  <th className="px-4 py-2">Resource ID</th>
-                  <th className="px-4 py-2">Validation</th>
-                  <th className="px-4 py-2">Rule ID</th>
-                  <th className="px-4 py-2">Evidence</th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">
+                    Tier
+                  </th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">
+                    Technology
+                  </th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">
+                    Resource ID
+                  </th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">
+                    Validation
+                  </th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">
+                    Rule ID
+                  </th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">
+                    Evidence
+                  </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border/60">
+              <tbody className="divide-y divide-border/70 text-[13px]">
                 {rows.map(({ tier, item }) => {
                   const isConfirmed = item.validation_status.toLowerCase() === "confirmed";
                   return (
-                    <tr key={item.component_id} className="hover:bg-canvas/60">
-                      <td className="px-4 py-2.5 font-medium text-ink">
+                    <tr
+                      key={item.component_id}
+                      className="transition-colors hover:bg-canvas/70"
+                    >
+                      <td className="px-4 py-3 font-medium text-ink">
                         <span>{tier}</span>
                         {item.is_shared && (
-                          <span className="ml-2 text-[10px] font-medium text-amber-warn">
-                            (Shared)
+                          <span className="ml-2 inline-flex items-center rounded-md border border-amber-warn/25 bg-amber-tint px-1.5 py-0.5 text-[11px] font-medium text-amber-warn">
+                            Shared
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-2.5 text-ink-secondary">
+                      <td className="px-4 py-3 text-ink-secondary">
                         {item.technology || "Unspecified"}
                       </td>
-                      <td className="px-4 py-2.5 font-mono text-[11px] text-ink-secondary">
+                      <td className="px-4 py-3 font-mono text-xs text-ink-secondary">
                         {item.resource_id ?? "—"}
                       </td>
-                      <td className="px-4 py-2.5">
-                        <span className="inline-flex items-center gap-1.5 text-ink-secondary">
+                      <td className="px-4 py-3">
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium ${
+                            isConfirmed
+                              ? "border-emerald-save/25 bg-emerald-tint text-emerald-save"
+                              : "border-amber-warn/25 bg-amber-tint text-amber-warn"
+                          }`}
+                        >
                           <span
                             className={`h-1.5 w-1.5 rounded-full ${
                               isConfirmed ? "bg-emerald-save" : "bg-amber-warn"
                             }`}
+                            aria-hidden="true"
                           />
                           {item.validation_status}
                         </span>
                       </td>
-                      <td className="px-4 py-2.5 font-mono text-[11px] text-ink-muted">
+                      <td className="px-4 py-3 font-mono text-xs text-ink-muted">
                         {item.rule_id}
                       </td>
-                      <td className="px-4 py-2.5 font-mono text-[11px] text-ink-muted">
+                      <td className="px-4 py-3 font-mono text-xs text-ink-muted">
                         {item.evidence_source}: {item.evidence_reference}
                       </td>
                     </tr>

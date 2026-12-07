@@ -207,14 +207,14 @@ export default function App() {
               onClick={() => setNavCollapsed(false)}
               aria-label="Expand navigation sidebar"
               title="Expand navigation sidebar"
-              className="h-8 w-8 rounded text-ink-muted hover:text-ink hover:bg-canvas inline-flex items-center justify-center shrink-0 transition-colors"
+              className="h-8 w-8 rounded-md text-ink-muted hover:text-ink hover:bg-canvas inline-flex items-center justify-center shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-cobalt"
             >
               <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
             </button>
           ) : (
             <>
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="h-7 w-7 rounded bg-cobalt/10 border border-cobalt/20 flex items-center justify-center text-cobalt shrink-0">
+                <div className="h-7 w-7 rounded-md bg-cobalt text-white flex items-center justify-center shrink-0 shadow-2xs">
                   <Layers className="h-4 w-4" aria-hidden="true" />
                 </div>
                 <span className="text-sm font-semibold tracking-tight text-ink truncate">
@@ -226,7 +226,7 @@ export default function App() {
                 onClick={() => setNavCollapsed(true)}
                 aria-label="Collapse navigation sidebar"
                 title="Collapse navigation sidebar"
-                className="h-7 w-7 rounded text-ink-muted hover:text-ink hover:bg-canvas inline-flex items-center justify-center shrink-0 transition-colors"
+                className="h-7 w-7 rounded-md text-ink-muted hover:text-ink hover:bg-canvas inline-flex items-center justify-center shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-cobalt"
               >
                 <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -237,8 +237,8 @@ export default function App() {
         <nav className="flex-1 p-2 space-y-4 overflow-y-auto">
           <div>
             {!navCollapsed && (
-              <div className="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
-                Workflow
+              <div className="px-2.5 pb-1.5 text-xs font-medium text-ink-muted">
+                Workspace
               </div>
             )}
             <div className="space-y-1" role="tablist" aria-orientation="vertical">
@@ -252,14 +252,20 @@ export default function App() {
                   setWorkspaceMode("dependency");
                   setNavCollapsed(true);
                 }}
-                className={`w-full h-9 rounded text-xs font-medium flex items-center transition-colors ${
+                className={`relative w-full h-9 rounded-md text-[13px] flex items-center transition-colors focus-visible:outline-2 focus-visible:outline-cobalt ${
                   navCollapsed ? "justify-center px-0" : "px-2.5 gap-2.5"
                 } ${
                   workspaceMode === "dependency"
-                    ? "bg-cobalt/10 text-cobalt"
-                    : "text-ink-secondary hover:bg-canvas hover:text-ink"
+                    ? "bg-cobalt/[0.06] text-cobalt font-semibold"
+                    : "text-ink-secondary font-medium hover:bg-canvas hover:text-ink"
                 }`}
               >
+                {workspaceMode === "dependency" && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-cobalt"
+                  />
+                )}
                 <Network className="h-4 w-4 shrink-0" aria-hidden="true" />
                 {!navCollapsed && (
                   <span className="truncate">1. Dependency Analysis</span>
@@ -276,14 +282,20 @@ export default function App() {
                   setWorkspaceMode("estimator");
                   setNavCollapsed(true);
                 }}
-                className={`w-full h-9 rounded text-xs font-medium flex items-center transition-colors ${
+                className={`relative w-full h-9 rounded-md text-[13px] flex items-center transition-colors focus-visible:outline-2 focus-visible:outline-cobalt ${
                   navCollapsed ? "justify-center px-0" : "px-2.5 gap-2.5"
                 } ${
                   workspaceMode === "estimator"
-                    ? "bg-cobalt/10 text-cobalt"
-                    : "text-ink-secondary hover:bg-canvas hover:text-ink"
+                    ? "bg-cobalt/[0.06] text-cobalt font-semibold"
+                    : "text-ink-secondary font-medium hover:bg-canvas hover:text-ink"
                 }`}
               >
+                {workspaceMode === "estimator" && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-cobalt"
+                  />
+                )}
                 <Calculator className="h-4 w-4 shrink-0" aria-hidden="true" />
                 {!navCollapsed && (
                   <span className="truncate">2. Migration &amp; Cost</span>
@@ -334,16 +346,16 @@ export default function App() {
         {/* Center workspace */}
         <main className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
           {/* Sub-header with architecture title & view tabs */}
-          <div className="bg-surface border-b border-border px-6 pt-3 flex items-end justify-between gap-4 shrink-0">
+          <div className="bg-surface border-b border-border px-6 pt-3.5 flex items-end justify-between gap-4 shrink-0">
             <div className="min-w-0">
-              <div className="flex items-center gap-3 mb-2">
+              <div className="flex items-center gap-3 mb-2.5">
                 {componentsSidebarCollapsed && (
                   <button
                     type="button"
                     onClick={() => setComponentsSidebarCollapsed(false)}
                     aria-label="Expand components sidebar"
                     title="Expand components sidebar"
-                    className="h-7 px-2.5 rounded border border-border bg-canvas hover:bg-surface-subtle text-xs font-medium text-ink inline-flex items-center gap-1.5 shrink-0 transition-colors"
+                    className="h-7 px-2.5 rounded-md border border-border bg-canvas hover:bg-surface-subtle text-xs font-medium text-ink inline-flex items-center gap-1.5 shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-cobalt"
                   >
                     <PanelLeftOpen className="h-3.5 w-3.5 text-cobalt" aria-hidden="true" />
                     <span>Components</span>
@@ -352,7 +364,7 @@ export default function App() {
                     </span>
                   </button>
                 )}
-                <h1 className="text-base font-semibold text-ink truncate">
+                <h1 className="text-xl font-semibold tracking-[-0.02em] text-ink truncate">
                   {spec.name}
                 </h1>
                 {spec.description && (
@@ -361,7 +373,7 @@ export default function App() {
                   </p>
                 )}
               </div>
-              <nav aria-label="Workspace views" className="flex items-center gap-5 -mb-px">
+              <nav aria-label="Workspace views" className="flex items-center gap-6 -mb-px">
                 {TABS.map((tab) => {
                   const Icon = tab.icon;
                   const active = activeTab === tab.id;
@@ -370,10 +382,10 @@ export default function App() {
                       key={tab.id}
                       type="button"
                       onClick={() => setActiveTab(tab.id)}
-                      className={`pb-2.5 text-xs font-medium inline-flex items-center gap-1.5 border-b-2 transition-colors ${
+                      className={`pb-2.5 pt-0.5 text-[13px] inline-flex items-center gap-1.5 border-b-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobalt ${
                         active
-                          ? "border-cobalt text-cobalt"
-                          : "border-transparent text-ink-secondary hover:text-ink"
+                          ? "border-cobalt text-cobalt font-semibold"
+                          : "border-transparent text-ink-secondary font-medium hover:text-ink"
                       }`}
                     >
                       <Icon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -393,7 +405,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setInspectorOpen(true)}
-                className="mb-2 h-7 px-2.5 rounded border border-border bg-canvas hover:bg-surface-subtle text-xs font-medium text-ink inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+                className="mb-2.5 h-7 px-2.5 rounded-md border border-border bg-canvas hover:bg-surface-subtle text-xs font-medium text-ink inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-cobalt"
               >
                 <SlidersHorizontal className="h-3.5 w-3.5 text-cobalt shrink-0" aria-hidden="true" />
                 <span className="max-w-[220px] truncate">
@@ -425,10 +437,10 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setSpecSubTab("meta")}
-                    className={`h-8 px-3 rounded text-xs font-medium transition-colors ${
+                    className={`min-h-8 px-3 py-1 rounded-md text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-cobalt ${
                       specSubTab === "meta"
-                        ? "bg-cobalt text-white"
-                        : "bg-surface border border-border text-ink-secondary hover:text-ink"
+                        ? "bg-cobalt text-white font-semibold"
+                        : "bg-surface border border-border text-ink-secondary hover:text-ink hover:bg-canvas"
                     }`}
                   >
                     Architecture & connections
@@ -436,10 +448,10 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setSpecSubTab("json")}
-                    className={`h-8 px-3 rounded text-xs font-medium transition-colors ${
+                    className={`min-h-8 px-3 py-1 rounded-md text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-cobalt ${
                       specSubTab === "json"
-                        ? "bg-cobalt text-white"
-                        : "bg-surface border border-border text-ink-secondary hover:text-ink"
+                        ? "bg-cobalt text-white font-semibold"
+                        : "bg-surface border border-border text-ink-secondary hover:text-ink hover:bg-canvas"
                     }`}
                   >
                     Raw JSON

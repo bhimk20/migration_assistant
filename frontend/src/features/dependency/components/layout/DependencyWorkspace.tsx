@@ -273,12 +273,12 @@ export function DependencyWorkspace({ onOpenInEstimator }: DependencyWorkspacePr
       />
 
       {ingestBanner && (
-        <div className="bg-surface border-b border-border px-5 py-2 text-xs text-ink-secondary flex items-center justify-between">
+        <div className="bg-surface border-b border-border px-5 py-2 text-xs text-ink-secondary flex items-center justify-between gap-4">
           <span>{ingestBanner}</span>
           <button
             type="button"
             onClick={() => setIngestBanner(null)}
-            className="text-ink-muted hover:text-ink font-medium"
+            className="rounded-md px-2 py-0.5 text-ink-muted hover:text-ink hover:bg-surface-subtle font-medium transition-colors focus-visible:outline-2 focus-visible:outline-cobalt"
           >
             Dismiss
           </button>
@@ -290,17 +290,17 @@ export function DependencyWorkspace({ onOpenInEstimator }: DependencyWorkspacePr
           {selectedAppId ? (
             <>
               <div className="bg-surface border-b border-border px-6 pt-4 shrink-0">
-                <div className="flex flex-wrap items-start justify-between gap-4 mb-3">
+                <div className="flex flex-wrap items-start justify-between gap-4 mb-3.5">
                   <div className="min-w-0">
-                    <div className="flex items-baseline gap-2.5">
-                      <h1 className="text-lg font-semibold tracking-tight text-ink truncate">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <h1 className="text-xl font-semibold tracking-[-0.02em] text-ink truncate">
                         {selectedApp?.application_name ?? selectedAppId}
                       </h1>
-                      <span className="font-mono text-xs text-ink-muted shrink-0">
+                      <span className="rounded-md bg-surface-subtle border border-border/80 px-2 py-0.5 font-mono text-xs font-medium text-ink-secondary shrink-0">
                         {selectedAppId}
                       </span>
                     </div>
-                    <p className="text-xs text-ink-muted mt-0.5">
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                       {[
                         selectedApp?.environment,
                         selectedApp?.criticality
@@ -308,9 +308,23 @@ export function DependencyWorkspace({ onOpenInEstimator }: DependencyWorkspacePr
                           : null,
                         selectedApp?.disposition,
                       ]
-                        .filter(Boolean)
-                        .join(" · ") || "Application inventory record"}
-                    </p>
+                        .filter((val): val is string => Boolean(val))
+                        .map((meta) => (
+                          <span
+                            key={meta}
+                            className="inline-flex items-center rounded-md border border-border/80 bg-canvas px-2 py-0.5 text-xs text-ink-secondary"
+                          >
+                            {meta}
+                          </span>
+                        ))}
+                      {!selectedApp?.environment &&
+                        !selectedApp?.criticality &&
+                        !selectedApp?.disposition && (
+                          <span className="inline-flex items-center rounded-md border border-border/80 bg-canvas px-2 py-0.5 text-xs text-ink-muted">
+                            Application inventory record
+                          </span>
+                        )}
+                    </div>
                   </div>
 
                   <div className="w-full sm:w-80 lg:w-96 shrink-0">
@@ -345,10 +359,10 @@ export function DependencyWorkspace({ onOpenInEstimator }: DependencyWorkspacePr
                           }
                           setActiveTab(tab.target);
                         }}
-                        className={`pb-2.5 text-xs font-medium border-b-2 transition-colors ${
+                        className={`pb-2.5 pt-0.5 text-[13px] border-b-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobalt ${
                           active
-                            ? "border-cobalt text-cobalt"
-                            : "border-transparent text-ink-secondary hover:text-ink"
+                            ? "border-cobalt text-cobalt font-semibold"
+                            : "border-transparent text-ink-secondary font-medium hover:text-ink"
                         }`}
                       >
                         {tab.label}
@@ -362,7 +376,7 @@ export function DependencyWorkspace({ onOpenInEstimator }: DependencyWorkspacePr
                 <div className="w-full space-y-5">
                   {primaryTab === "dependencies" && (
                     <div
-                      className="inline-flex rounded border border-border bg-surface p-0.5"
+                      className="inline-flex rounded-md border border-border bg-surface p-1 gap-1"
                       role="tablist"
                       aria-label="Dependency subviews"
                     >
@@ -375,10 +389,10 @@ export function DependencyWorkspace({ onOpenInEstimator }: DependencyWorkspacePr
                             role="tab"
                             aria-selected={active}
                             onClick={() => setActiveTab(sub.id)}
-                            className={`h-7 px-3 rounded text-xs font-medium transition-colors ${
+                            className={`min-h-7 px-3 py-1 rounded-md text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-cobalt ${
                               active
-                                ? "bg-cobalt text-white"
-                                : "text-ink-secondary hover:text-ink"
+                                ? "bg-cobalt text-white font-semibold shadow-2xs"
+                                : "font-medium text-ink-secondary hover:text-ink hover:bg-canvas"
                             }`}
                           >
                             {sub.label}
@@ -489,7 +503,7 @@ export function DependencyWorkspace({ onOpenInEstimator }: DependencyWorkspacePr
                       type="button"
                       onClick={handleRunIngest}
                       disabled={ingestMutation.isPending}
-                      className="h-8 px-4 rounded bg-cobalt hover:bg-cobalt-hover text-white text-xs font-medium disabled:opacity-50"
+                      className="min-h-8 px-4 py-1.5 rounded-md bg-cobalt hover:bg-cobalt-hover text-white text-xs font-semibold shadow-2xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobalt disabled:opacity-50"
                     >
                       {ingestMutation.isPending ? "Ingesting…" : "Run Ingest"}
                     </button>

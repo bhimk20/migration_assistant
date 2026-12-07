@@ -79,15 +79,15 @@ interface NodeTypeStyle {
 
 const NODE_TYPE_STYLE_MAP: Record<string, NodeTypeStyle> = {
   "business application": {
-    accent: "#0f62fe",
-    badgeClass: "border-cobalt/25 bg-cobalt/10 text-cobalt",
+    accent: "#c8102e",
+    badgeClass: "border-cobalt/25 bg-cobalt/[0.06] text-cobalt",
     dotClass: "bg-cobalt",
     legendLabel: "Business Application",
   },
   "application service": {
-    accent: "#4f46e5",
+    accent: "#4338ca",
     badgeClass: "border-indigo-200 bg-indigo-50 text-indigo-700",
-    dotClass: "bg-indigo-600",
+    dotClass: "bg-indigo-700",
     legendLabel: "Application Service",
   },
   server: {
@@ -103,7 +103,7 @@ const NODE_TYPE_STYLE_MAP: Record<string, NodeTypeStyle> = {
     legendLabel: "Shared Infrastructure",
   },
   database: {
-    accent: "#0e7c66",
+    accent: "#047857",
     badgeClass: "border-emerald-save/30 bg-emerald-tint text-emerald-save",
     dotClass: "bg-emerald-save",
     legendLabel: "Database",
@@ -329,7 +329,7 @@ export function DependencyGraphPanel({
     return graphEdges.map((edge, idx) => {
       const edgeId = `e-${idx}-${edge.source}-${edge.target}-${edge.rel_type}`;
       const dashed = isInferredOrSharedEdge(edge);
-      const strokeColor = dashed ? "#b45309" : "#0f62fe";
+      const strokeColor = dashed ? "#b45309" : "#047857";
       const isSelected = selectedKey === `edge:${edgeId}`;
 
       return {
@@ -349,7 +349,7 @@ export function DependencyGraphPanel({
           strokeDasharray: dashed ? "6 4" : undefined,
         },
         labelStyle: {
-          fill: dashed ? "#92400e" : "#0f172a",
+          fill: dashed ? "#92400e" : "#141920",
           fontSize: 10,
           fontWeight: 600,
           fontFamily: "var(--font-mono)",
@@ -433,7 +433,7 @@ export function DependencyGraphPanel({
           {/* Depth Stepper / Selector */}
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wide text-ink-secondary">
+              <span className="text-xs font-semibold text-ink-secondary">
                 Depth
               </span>
               <div
@@ -490,7 +490,7 @@ export function DependencyGraphPanel({
 
           {/* Status Filter Segmented Buttons */}
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wide text-ink-secondary">
+            <span className="text-xs font-semibold text-ink-secondary">
               Status
             </span>
             <div
@@ -551,7 +551,7 @@ export function DependencyGraphPanel({
                   y1="4"
                   x2="20"
                   y2="4"
-                  stroke="#0f62fe"
+                  stroke="#047857"
                   strokeWidth="2"
                 />
               </svg>
@@ -605,7 +605,7 @@ export function DependencyGraphPanel({
             </div>
           ) : error ? (
             <div className="flex h-full flex-col items-center justify-center p-8 text-center">
-              <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-lg border border-crimson/30 bg-red-50 text-crimson">
+              <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-lg border border-[#fecdd3] bg-[#fff1f2] text-crimson">
                 <AlertCircle className="h-5 w-5" />
               </div>
               <h3 className="text-sm font-semibold text-ink">
@@ -701,7 +701,7 @@ export function DependencyGraphPanel({
           >
             <div className="flex items-start justify-between gap-2 border-b border-border pb-2.5">
               <div>
-                <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                <div className="text-xs font-medium text-ink-muted">
                   Evidence Inspector
                 </div>
                 <div className="mt-0.5 text-sm font-semibold text-ink">
@@ -788,7 +788,7 @@ function NodeInspectorContent({ node }: { node: GraphNodeData }) {
       </div>
 
       <div className="border-t border-border pt-2.5">
-        <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+        <div className="text-xs font-semibold text-ink-secondary">
           Metadata
         </div>
         {metadataEntries.length === 0 ? (

@@ -44,23 +44,23 @@ export function KpiBar({ result, selectedSavings }: KpiBarProps) {
 
   return (
     <div
-      className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+      className="rounded-lg border border-border bg-border grid grid-cols-1 gap-px sm:grid-cols-2 xl:grid-cols-4 overflow-hidden"
       data-testid="kpi-bar"
     >
-      {/* Card 1: Estimated monthly cost */}
-      <div className="rounded-lg border border-border bg-surface p-4">
+      {/* Cell 1: Estimated monthly cost */}
+      <div className="bg-surface px-5 py-4">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-medium text-ink-secondary">
+          <span className="text-xs font-medium text-ink-muted">
             Estimated monthly cost
           </span>
           {result.unpriced_count > 0 && (
-            <span className="inline-flex items-center rounded border border-amber-warn/25 bg-amber-tint px-1.5 py-0.5 font-mono text-[11px] font-medium text-amber-warn">
+            <span className="inline-flex items-center rounded-md border border-amber-warn/25 bg-amber-tint px-1.5 py-0.5 font-mono text-[11px] font-medium text-amber-warn">
               {result.unpriced_count} unpriced
             </span>
           )}
         </div>
         <div
-          className="mt-2 font-mono text-2xl font-semibold tracking-tight text-ink tabular-nums"
+          className="mt-1.5 font-mono text-[26px] font-semibold tracking-tight text-ink tabular-nums leading-tight"
           data-testid="kpi-estimated-cost"
         >
           {formatCurrency(totalMonthlyCost, result.currency)}
@@ -70,20 +70,20 @@ export function KpiBar({ result, selectedSavings }: KpiBarProps) {
         </p>
       </div>
 
-      {/* Card 2: Selected monthly savings */}
-      <div className="rounded-lg border border-border bg-surface p-4">
+      {/* Cell 2: Selected monthly savings */}
+      <div className="bg-surface px-5 py-4">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-medium text-ink-secondary">
+          <span className="text-xs font-medium text-ink-muted">
             Selected monthly savings
           </span>
           {selectedMonthlySavings > 0 && (
-            <span className="inline-flex items-center rounded border border-emerald-save/25 bg-emerald-tint px-1.5 py-0.5 font-mono text-[11px] font-medium text-emerald-save tabular-nums">
+            <span className="inline-flex items-center rounded-md border border-emerald-save/25 bg-emerald-tint px-1.5 py-0.5 font-mono text-[11px] font-medium text-emerald-save tabular-nums">
               -{reductionPercent.toFixed(1)}%
             </span>
           )}
         </div>
         <div
-          className={`mt-2 font-mono text-2xl font-semibold tracking-tight tabular-nums ${
+          className={`mt-1.5 font-mono text-[26px] font-semibold tracking-tight tabular-nums leading-tight ${
             selectedMonthlySavings > 0 ? "text-emerald-save" : "text-ink-muted"
           }`}
           data-testid="kpi-selected-savings"
@@ -99,13 +99,13 @@ export function KpiBar({ result, selectedSavings }: KpiBarProps) {
         </p>
       </div>
 
-      {/* Card 3: Projected monthly cost */}
-      <div className="rounded-lg border border-border bg-surface p-4">
-        <span className="text-xs font-medium text-ink-secondary">
+      {/* Cell 3: Projected monthly cost */}
+      <div className="bg-surface px-5 py-4">
+        <span className="text-xs font-medium text-ink-muted">
           Projected monthly cost
         </span>
         <div
-          className="mt-2 font-mono text-2xl font-semibold tracking-tight text-cobalt tabular-nums"
+          className="mt-1.5 font-mono text-[26px] font-semibold tracking-tight text-cobalt tabular-nums leading-tight"
           data-testid="kpi-projected-cost"
         >
           {formatCurrency(projectedMonthlyCost, result.currency)}
@@ -117,10 +117,10 @@ export function KpiBar({ result, selectedSavings }: KpiBarProps) {
         </p>
       </div>
 
-      {/* Card 4: Priced coverage */}
-      <div className="rounded-lg border border-border bg-surface p-4">
+      {/* Cell 4: Priced coverage */}
+      <div className="bg-surface px-5 py-4">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-medium text-ink-secondary">
+          <span className="text-xs font-medium text-ink-muted">
             Priced coverage
           </span>
           <span className="font-mono text-xs font-medium text-ink-muted tabular-nums">
@@ -128,7 +128,7 @@ export function KpiBar({ result, selectedSavings }: KpiBarProps) {
           </span>
         </div>
         <div
-          className="mt-2 font-mono text-2xl font-semibold tracking-tight text-ink tabular-nums"
+          className="mt-1.5 font-mono text-[26px] font-semibold tracking-tight text-ink tabular-nums leading-tight"
           data-testid="kpi-priced-coverage"
         >
           {pricedComponents} / {totalComponents}
