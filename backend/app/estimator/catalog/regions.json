@@ -1,0 +1,8 @@
+{
+  "us-east": {"azure": "eastus", "aws": "us-east-1", "gcp": "us-east1"},
+  "us-west": {"azure": "westus2", "aws": "us-west-2", "gcp": "us-west1"},
+  "eu-west": {"azure": "westeurope", "aws": "eu-west-1", "gcp": "europe-west1"},
+  "eu-central": {"azure": "germanywestcentral", "aws": "eu-central-1", "gcp": "europe-west3"},
+  "ap-south": {"azure": "centralindia", "aws": "ap-south-1", "gcp": "asia-south1"},
+  "ap-southeast": {"azure": "southeastasia", "aws": "ap-southeast-1", "gcp": "asia-southeast1"}
+}

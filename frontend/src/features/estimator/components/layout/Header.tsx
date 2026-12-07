@@ -1,0 +1,226 @@
+import { Layers, Loader2, Redo2, Sparkles, Undo2 } from "lucide-react";
+import type {
+  Environment,
+  Provider,
+  Region,
+  SampleSummary,
+} from "@/features/estimator/types";
+
+const REGIONS: { value: Region; label: string }[] = [
+  { value: "us-east", label: "us-east · US East" },
+  { value: "us-west", label: "us-west · US West" },
+  { value: "eu-west", label: "eu-west · EU West" },
+  { value: "eu-central", label: "eu-central · EU Central" },
+  { value: "ap-south", label: "ap-south · Asia South" },
+  { value: "ap-southeast", label: "ap-southeast · Asia SE" },
+];
+
+const PROVIDERS: { value: Provider; label: string }[] = [
+  { value: "azure", label: "Azure" },
+  { value: "aws", label: "AWS" },
+  { value: "gcp", label: "GCP" },
+];
+
+export interface HeaderProps {
+  samples: SampleSummary[];
+  activeSample: string | null;
+  onSelectSample: (file: string) => void;
+  region: Region;
+  onChangeRegion: (region: Region) => void;
+  environment: Environment;
+  onChangeEnvironment: (env: Environment) => void;
+  providers: Provider[];
+  onToggleProvider: (provider: Provider) => void;
+  canUndo: boolean;
+  canRedo: boolean;
+  onUndo: () => void;
+  onRedo: () => void;
+  agentOpen?: boolean;
+  onToggleAgent: () => void;
+  isCalculating: boolean;
+  onCalculate: () => void;
+}
+
+export function Header({
+  samples,
+  activeSample,
+  onSelectSample,
+  region,
+  onChangeRegion,
+  environment,
+  onChangeEnvironment,
+  providers,
+  onToggleProvider,
+  canUndo,
+  canRedo,
+  onUndo,
+  onRedo,
+  agentOpen = false,
+  onToggleAgent,
+  isCalculating,
+  onCalculate,
+}: HeaderProps) {
+  return (
+    <header className="h-14 shrink-0 border-b border-border bg-surface px-4 flex items-center justify-between gap-3">
+      <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="h-7 w-7 rounded bg-cobalt/10 border border-cobalt/20 flex items-center justify-center text-cobalt">
+            <Layers className="h-4 w-4" aria-hidden="true" />
+          </div>
+          <span className="text-sm font-semibold tracking-tight text-ink whitespace-nowrap">
+            Migration Assistant
+          </span>
+        </div>
+
+        <div className="h-5 w-px bg-border shrink-0" aria-hidden="true" />
+
+        <div className="flex items-center gap-2 min-w-0">
+          <label htmlFor="sample-select" className="sr-only">
+            Architecture sample
+          </label>
+          <select
+            id="sample-select"
+            value={activeSample ?? ""}
+            onChange={(e) => {
+              if (e.target.value) onSelectSample(e.target.value);
+            }}
+            className="h-8 rounded border border-border bg-canvas px-2.5 text-xs font-medium text-ink focus:border-cobalt focus:outline-none max-w-[200px] truncate"
+            title="Load sample architecture"
+          >
+            <option value="" disabled>
+              Select sample…
+            </option>
+            {samples.map((s) => (
+              <option key={s.file} value={s.file}>
+                {s.name ?? s.file}
+              </option>
+            ))}
+          </select>
+
+          <label htmlFor="region-select" className="sr-only">
+            Target region
+          </label>
+          <select
+            id="region-select"
+            value={region}
+            onChange={(e) => onChangeRegion(e.target.value as Region)}
+            className="h-8 rounded border border-border bg-canvas px-2.5 font-mono text-xs text-ink focus:border-cobalt focus:outline-none"
+            title="Target region"
+          >
+            {REGIONS.map((r) => (
+              <option key={r.value} value={r.value}>
+                {r.label}
+              </option>
+            ))}
+          </select>
+
+          <div
+            role="group"
+            aria-label="Environment"
+            className="inline-flex h-8 rounded border border-border bg-canvas p-0.5 shrink-0"
+          >
+            {(["prod", "dev"] as const).map((env) => {
+              const active = environment === env;
+              return (
+                <button
+                  key={env}
+                  type="button"
+                  onClick={() => onChangeEnvironment(env)}
+                  aria-pressed={active}
+                  className={`px-2.5 text-xs font-medium rounded-xs transition-colors ${
+                    active
+                      ? "bg-surface text-ink shadow-2xs border border-border/70"
+                      : "text-ink-muted hover:text-ink"
+                  }`}
+                >
+                  {env}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-2.5 shrink-0">
+        <div
+          role="group"
+          aria-label="Cloud providers"
+          className="hidden md:inline-flex items-center gap-1"
+        >
+          {PROVIDERS.map((p) => {
+            const active = providers.includes(p.value);
+            return (
+              <button
+                key={p.value}
+                type="button"
+                onClick={() => onToggleProvider(p.value)}
+                aria-pressed={active}
+                className={`h-7 px-2.5 rounded text-xs font-medium border transition-colors ${
+                  active
+                    ? "bg-cobalt/10 border-cobalt/40 text-cobalt"
+                    : "bg-surface border-border text-ink-muted hover:text-ink hover:bg-canvas"
+                }`}
+              >
+                {p.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="h-5 w-px bg-border" aria-hidden="true" />
+
+        <div className="inline-flex items-center gap-1">
+          <button
+            type="button"
+            onClick={onUndo}
+            disabled={!canUndo}
+            aria-label="Undo"
+            title="Undo"
+            className="h-8 w-8 inline-flex items-center justify-center rounded border border-border bg-surface text-ink-secondary hover:bg-canvas hover:text-ink disabled:opacity-40 disabled:pointer-events-none"
+          >
+            <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={onRedo}
+            disabled={!canRedo}
+            aria-label="Redo"
+            title="Redo"
+            className="h-8 w-8 inline-flex items-center justify-center rounded border border-border bg-surface text-ink-secondary hover:bg-canvas hover:text-ink disabled:opacity-40 disabled:pointer-events-none"
+          >
+            <Redo2 className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={onToggleAgent}
+          aria-pressed={agentOpen}
+          className={`h-8 px-2.5 rounded border text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+            agentOpen
+              ? "border-cobalt bg-cobalt/10 text-cobalt"
+              : "border-border bg-surface text-ink-secondary hover:text-ink hover:bg-canvas"
+          }`}
+        >
+          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Agent</span>
+          <span className="rounded bg-surface-subtle px-1.5 py-0.5 text-[10px] font-medium text-ink-muted border border-border/60">
+            Soon
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onCalculate}
+          disabled={isCalculating || providers.length === 0}
+          className="h-8 px-3.5 rounded bg-cobalt hover:bg-cobalt-hover text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 disabled:pointer-events-none"
+        >
+          {isCalculating && (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          )}
+          <span>{isCalculating ? "Calculating…" : "Calculate Pricing"}</span>
+        </button>
+      </div>
+    </header>
+  );
+}

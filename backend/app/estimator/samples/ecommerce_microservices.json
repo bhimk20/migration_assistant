@@ -1,0 +1,85 @@
+{
+  "name": "E-commerce microservices",
+  "description": "Production e-commerce platform on Kubernetes with relational orders, a NoSQL product catalog, Redis sessions, an event queue, media storage and a CDN.",
+  "region": "eu-west",
+  "environment": "prod",
+  "monthly_egress_gb": 4000,
+  "components": [
+    {
+      "id": "app_nodes",
+      "type": "container",
+      "name": "Microservices node pool",
+      "vcpu": 4,
+      "ram_gb": 16,
+      "instances": 4,
+      "ha": true,
+      "avg_cpu_percent": 35
+    },
+    {
+      "id": "orders_db",
+      "type": "sql_db",
+      "name": "Orders database",
+      "engine": "postgresql",
+      "vcpu": 8,
+      "ram_gb": 32,
+      "storage_gb": 500,
+      "ha": true
+    },
+    {
+      "id": "product_catalog",
+      "type": "nosql_db",
+      "name": "Product catalog",
+      "storage_gb": 200,
+      "read_ops_per_month": 500000000,
+      "write_ops_per_month": 20000000,
+      "ha": true
+    },
+    {
+      "id": "session_cache",
+      "type": "cache",
+      "name": "Session and cart cache",
+      "memory_gb": 16,
+      "ha": true
+    },
+    {
+      "id": "order_events",
+      "type": "queue",
+      "name": "Order event bus",
+      "operations_per_month": 50000000
+    },
+    {
+      "id": "product_images",
+      "type": "object_storage",
+      "name": "Product images",
+      "storage_gb": 800,
+      "tier": "hot",
+      "redundancy": "zone",
+      "read_ops_per_month": 80000000,
+      "write_ops_per_month": 2000000
+    },
+    {
+      "id": "static_cdn",
+      "type": "cdn",
+      "name": "Storefront CDN",
+      "data_transfer_gb": 3000,
+      "requests_per_month": 300000000
+    },
+    {
+      "id": "ingress_lb",
+      "type": "load_balancer",
+      "name": "Public ingress",
+      "layer": 7,
+      "data_processed_gb": 4000
+    }
+  ],
+  "connections": [
+    { "from": "static_cdn", "to": "product_images" },
+    { "from": "static_cdn", "to": "ingress_lb" },
+    { "from": "ingress_lb", "to": "app_nodes" },
+    { "from": "app_nodes", "to": "orders_db" },
+    { "from": "app_nodes", "to": "product_catalog" },
+    { "from": "app_nodes", "to": "session_cache" },
+    { "from": "app_nodes", "to": "order_events" },
+    { "from": "app_nodes", "to": "product_images" }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "name": "Blog (3-tier)",
+  "description": "Small three-tier blog: web front end, API, PostgreSQL database and object storage for media.",
+  "region": "us-east",
+  "environment": "dev",
+  "monthly_egress_gb": 50,
+  "components": [
+    {
+      "id": "web",
+      "type": "web",
+      "name": "Blog front end",
+      "vcpu": 1,
+      "ram_gb": 2,
+      "instances": 1,
+      "hosting": "app_service"
+    },
+    {
+      "id": "api",
+      "type": "api",
+      "name": "Blog API",
+      "vcpu": 1,
+      "ram_gb": 2,
+      "instances": 1,
+      "hosting": "app_service"
+    },
+    {
+      "id": "db",
+      "type": "sql_db",
+      "name": "Posts and users",
+      "engine": "postgresql",
+      "vcpu": 2,
+      "ram_gb": 8,
+      "storage_gb": 64,
+      "ha": false
+    },
+    {
+      "id": "media",
+      "type": "object_storage",
+      "name": "Post images",
+      "storage_gb": 100,
+      "tier": "hot",
+      "redundancy": "local",
+      "read_ops_per_month": 200000,
+      "write_ops_per_month": 20000
+    }
+  ],
+  "connections": [
+    { "from": "web", "to": "api" },
+    { "from": "api", "to": "db" },
+    { "from": "api", "to": "media" }
+  ]
+}

@@ -1,0 +1,134 @@
+import { memo } from "react";
+import { Handle, Position, type NodeProps } from "@xyflow/react";
+import { AzureServiceIcon } from "@/features/estimator/components/icons/AzureServiceIcon";
+import {
+  COMPONENT_META,
+  formatCurrency,
+  summarizeComponent,
+  type ComponentCategory,
+} from "@/features/estimator/lib/components";
+import type { ServiceFlowNode } from "./types";
+
+const CATEGORY_STRIPE_COLOR: Record<ComponentCategory, string> = {
+  "Edge & Network": "#0F62FE",
+  Compute: "#334155",
+  Data: "#0E7C66",
+};
+
+function ServiceNodeComponent({ id, data, selected }: NodeProps<ServiceFlowNode>) {
+  const { component, pricing, costSharePercent, direction, selectedId } = data;
+  const meta = COMPONENT_META[component.type];
+  const stripeColor = CATEGORY_STRIPE_COLOR[meta.category];
+
+  const isSelected = Boolean(selected || selectedId === id);
+  const isLR = direction === "LR";
+  const targetPosition = isLR ? Position.Left : Position.Top;
+  const sourcePosition = isLR ? Position.Right : Position.Bottom;
+
+  const displayName = component.name?.trim() || meta.label;
+  const hasHa = "ha" in component && Boolean(component.ha);
+  const clampedShare =
+    typeof costSharePercent === "number" && Number.isFinite(costSharePercent)
+      ? Math.max(0, Math.min(100, costSharePercent))
+      : null;
+
+  return (
+    <div
+      className={[
+        "relative w-[264px] rounded-md border bg-white text-[#0F172A] shadow-xs transition-shadow overflow-hidden",
+        isSelected
+          ? "border-[#0F62FE] ring-2 ring-[#0F62FE]/30"
+          : "border-[#D8E0E8] hover:border-[#94A3B8]",
+      ].join(" ")}
+      style={
+        isLR
+          ? { borderLeftWidth: "3px", borderLeftColor: stripeColor }
+          : { borderTopWidth: "3px", borderTopColor: stripeColor }
+      }
+    >
+      <Handle
+        type="target"
+        position={targetPosition}
+        className="!h-2.5 !w-2.5 !border-2 !border-white !bg-[#64748B]"
+      />
+
+      <div className="px-3 py-2.5 space-y-1.5">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#E2E8F0] bg-[#F8FAFC]"
+              aria-hidden="true"
+            >
+              <AzureServiceIcon
+                component={component}
+                serviceName={pricing?.service}
+                size={22}
+              />
+            </span>
+            <div className="min-w-0">
+              <div className="truncate text-[13px] font-semibold leading-tight text-[#0F172A]">
+                {displayName}
+              </div>
+              <div className="truncate font-mono text-[11px] leading-tight text-[#64748B]">
+                {component.id}
+              </div>
+            </div>
+          </div>
+
+          {hasHa && (
+            <span className="shrink-0 rounded bg-[#EEF2F6] px-1.5 py-0.5 text-[10px] font-medium text-[#334155]">
+              HA
+            </span>
+          )}
+        </div>
+
+        <p className="truncate text-[11px] text-[#475569]">
+          {summarizeComponent(component)}
+        </p>
+
+        {pricing && (
+          <div className="flex items-center justify-between gap-2 pt-0.5">
+            <div className="min-w-0 truncate text-[11px] text-[#475569]">
+              <span className="font-medium text-[#0F172A]">{pricing.service}</span>
+              {pricing.sku ? (
+                <span className="ml-1 font-mono text-[10px] text-[#64748B]">
+                  {pricing.sku}
+                </span>
+              ) : null}
+            </div>
+
+            {pricing.unpriced ? (
+              <span className="shrink-0 rounded bg-[#FEF3C7] px-1.5 py-0.5 text-[11px] font-medium text-[#B45309]">
+                Unpriced
+              </span>
+            ) : (
+              <span className="shrink-0 rounded bg-[#EEF2F6] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#0F172A] tabular-nums">
+                {formatCurrency(pricing.cost)}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+
+      {clampedShare !== null && pricing && !pricing.unpriced && (
+        <div className="h-[3px] w-full bg-[#EEF2F6]" aria-hidden="true">
+          <div
+            className="h-full transition-all"
+            style={{
+              width: `${clampedShare}%`,
+              backgroundColor: stripeColor,
+            }}
+          />
+        </div>
+      )}
+
+      <Handle
+        type="source"
+        position={sourcePosition}
+        className="!h-2.5 !w-2.5 !border-2 !border-white !bg-[#0F62FE]"
+      />
+    </div>
+  );
+}
+
+export const ServiceNode = memo(ServiceNodeComponent);

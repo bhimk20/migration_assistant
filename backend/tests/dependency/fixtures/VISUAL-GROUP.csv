@@ -1,0 +1,25 @@
+CLASS,OID,POID,META_Ref,Latest_Ref,Older_Ref,Parents_Ref_List,Contains_Ref_List,Dependencies_Ref_List,Hostname,Details,Filters,DisplayName,Name,Environment,Out of scope,Description,Contains,Display as icon,Icon,Business Criticality,Portfolio,DNS Domain,Number,Architecture Type,IT Application owner,Resiliency Class
+Application,APM0000001,,,APM0000001,,,BSN0000001,,,,,Sample Monitoring App,Sample Monitoring App,Production,false,,,,,Medium,Dummy Portfolio,example.internal,APM0000001,Monolith,dummy.app.owner,Tier 3
+Application,APM0000002,,,APM0000002,,,BSN0000002,,,,,Alpha Advisor Site,Alpha Advisor Site,Production,false,,,,,Medium,Dummy Portfolio,example.internal,APM0000002,Monolith,dummy.app.owner,Tier 3
+Application,APM0000003,,,APM0000003,,,BSN0000003,,,,,Alpha Balancing Engine,Alpha Balancing Engine,Production,false,,,,,Medium,Dummy Portfolio,example.internal,APM0000003,Monolith,dummy.app.owner,Tier 3
+Application,APM0000004,,,APM0000004,,,BSN0000004,,,,,Beta Event Publisher,Beta Event Publisher,Production,false,,,,,Medium,Dummy Portfolio,example.internal,APM0000004,Monolith,dummy.app.owner,Tier 3
+Application,APM0000005,,,APM0000005,,,BSN0000005,,,,,Beta Audit Service,Beta Audit Service,Production,false,,,,,Medium,Dummy Portfolio,example.internal,APM0000005,Monolith,dummy.app.owner,Tier 3
+Application,APM0000006,,,APM0000006,,,BSN0000006,,,,,Gamma Member Service,Gamma Member Service,Production,false,,,,,Medium,Dummy Portfolio,example.internal,APM0000006,Monolith,dummy.app.owner,Tier 3
+Application,APM0000007,,,APM0000007,,,BSN0000007,,,,,Gamma Security Service,Gamma Security Service,Production,false,,,,,Medium,Dummy Portfolio,example.internal,APM0000007,Monolith,dummy.app.owner,Tier 3
+Business Service,BSN0000001,APM0000001,,,,APM0000001,SRV-appsrv01;SRV-appsrv02;SRV-dbsrv01;SRV-dbsrv02;SRV-appsrv01-old;SRV-appsrv03,,,,,Sample Monitoring App - AS,Sample Monitoring App - AS,Production,false,,,,,,,example.internal,BSN0000001,,,
+Business Service,BSN0000002,APM0000002,,,,APM0000002,SRV-shrsrv01;SRV-ipconf01,,,,,Alpha Advisor Site - AS,Alpha Advisor Site - AS,Production,false,,,,,,,example.internal,BSN0000002,,,
+Business Service,BSN0000003,APM0000003,,,,APM0000003,SRV-shrsrv01,,,,,Alpha Balancing Engine - AS,Alpha Balancing Engine - AS,Production,false,,,,,,,example.internal,BSN0000003,,,
+Business Service,BSN0000004,APM0000004,,,,APM0000004,SRV-shrsrv02,,,,,Beta Event Publisher - AS,Beta Event Publisher - AS,Production,false,,,,,,,example.internal,BSN0000004,,,
+Business Service,BSN0000005,APM0000005,,,,APM0000005,SRV-shrsrv02,,,,,Beta Audit Service - AS,Beta Audit Service - AS,Production,false,,,,,,,example.internal,BSN0000005,,,
+Business Service,BSN0000006,APM0000006,,,,APM0000006,SRV-shrsrv03,,,,,Gamma Member Service - AS,Gamma Member Service - AS,Production,false,,,,,,,example.internal,BSN0000006,,,
+Business Service,BSN0000007,APM0000007,,,,APM0000007,SRV-shrsrv03,,,,,Gamma Security Service - AS,Gamma Security Service - AS,Production,false,,,,,,,example.internal,BSN0000007,,,
+Server,SRV-appsrv01,,,,,BSN0000001,,,appsrv01.example.internal,,,appsrv01,appsrv01,Production,false,Synthetic Windows server,,,,,,example.internal,,,,
+Server,SRV-appsrv01-old,,,,,BSN0000001,,,appsrv01-old.example.internal,,,appsrv01-old,appsrv01-old,Production,false,Synthetic Windows server,,,,,,example.internal,,,,
+Server,SRV-appsrv02,,,,,BSN0000001,,,appsrv02.example.internal,,,appsrv02,appsrv02,Production,false,Synthetic Windows server,,,,,,example.internal,,,,
+Server,SRV-appsrv03,,,,,BSN0000001,,,appsrv03.example.internal,,,appsrv03,appsrv03,Production,false,Synthetic Windows server,,,,,,example.internal,,,,
+Server,SRV-dbsrv01,,,,,BSN0000001,,,dbsrv01.example.internal,,,dbsrv01,dbsrv01,Production,false,Synthetic Linux server,,,,,,example.internal,,,,
+Server,SRV-dbsrv02,,,,,BSN0000001,,,dbsrv02.example.internal,,,dbsrv02,dbsrv02,Production,false,Synthetic Linux server,,,,,,example.internal,,,,
+Server,SRV-ipconf01,,,,,BSN0000002,,,ipconf01.example.internal,,,ipconf01,ipconf01,Production,false,Synthetic Linux server,,,,,,example.internal,,,,
+Server,SRV-shrsrv01,,,,,BSN0000002;BSN0000003,,,shrsrv01.example.internal,,,shrsrv01,shrsrv01,Production,false,Synthetic Linux server,,,,,,example.internal,,,,
+Server,SRV-shrsrv02,,,,,BSN0000004;BSN0000005,,,shrsrv02.example.internal,,,shrsrv02,shrsrv02,Production,false,Synthetic Linux server,,,,,,example.internal,,,,
+Server,SRV-shrsrv03,,,,,BSN0000006;BSN0000007,,,shrsrv03.example.internal,,,shrsrv03,shrsrv03,Production,false,Synthetic Linux server,,,,,,example.internal,,,,

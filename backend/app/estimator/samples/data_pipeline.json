@@ -1,0 +1,59 @@
+{
+  "name": "Analytics data pipeline",
+  "description": "Analytics ingest and batch processing: serverless event ingestion, a queue, interruptible batch workers and hot and cool data lake storage.",
+  "region": "us-west",
+  "environment": "prod",
+  "monthly_egress_gb": 300,
+  "components": [
+    {
+      "id": "ingest_fn",
+      "type": "serverless",
+      "name": "Event ingestion functions",
+      "requests_per_month": 200000000,
+      "avg_duration_ms": 250,
+      "memory_mb": 512
+    },
+    {
+      "id": "ingest_queue",
+      "type": "queue",
+      "name": "Raw event queue",
+      "operations_per_month": 400000000
+    },
+    {
+      "id": "batch_workers",
+      "type": "container",
+      "name": "Batch transform node pool",
+      "vcpu": 8,
+      "ram_gb": 32,
+      "instances": 6,
+      "hours_per_month": 200,
+      "interruptible": true
+    },
+    {
+      "id": "raw_lake",
+      "type": "object_storage",
+      "name": "Raw data lake (hot)",
+      "storage_gb": 20000,
+      "tier": "hot",
+      "redundancy": "zone",
+      "read_ops_per_month": 5000000,
+      "write_ops_per_month": 3000000
+    },
+    {
+      "id": "archive_lake",
+      "type": "object_storage",
+      "name": "Historical data lake (cool)",
+      "storage_gb": 80000,
+      "tier": "cool",
+      "redundancy": "local",
+      "read_ops_per_month": 200000,
+      "write_ops_per_month": 100000
+    }
+  ],
+  "connections": [
+    { "from": "ingest_fn", "to": "ingest_queue" },
+    { "from": "ingest_queue", "to": "batch_workers" },
+    { "from": "batch_workers", "to": "raw_lake" },
+    { "from": "batch_workers", "to": "archive_lake" }
+  ]
+}

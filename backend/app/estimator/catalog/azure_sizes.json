@@ -1,0 +1,54 @@
+{
+  "vm": [
+    {"sku": "Standard_B2s", "vcpu": 2, "ram_gb": 4, "family": "burstable"},
+    {"sku": "Standard_B2ms", "vcpu": 2, "ram_gb": 8, "family": "burstable"},
+    {"sku": "Standard_B4ms", "vcpu": 4, "ram_gb": 16, "family": "burstable"},
+    {"sku": "Standard_D2s_v5", "vcpu": 2, "ram_gb": 8, "family": "general_purpose"},
+    {"sku": "Standard_D4s_v5", "vcpu": 4, "ram_gb": 16, "family": "general_purpose"},
+    {"sku": "Standard_D8s_v5", "vcpu": 8, "ram_gb": 32, "family": "general_purpose"},
+    {"sku": "Standard_D16s_v5", "vcpu": 16, "ram_gb": 64, "family": "general_purpose"},
+    {"sku": "Standard_E2s_v5", "vcpu": 2, "ram_gb": 16, "family": "memory_optimized"},
+    {"sku": "Standard_E4s_v5", "vcpu": 4, "ram_gb": 32, "family": "memory_optimized"},
+    {"sku": "Standard_E8s_v5", "vcpu": 8, "ram_gb": 64, "family": "memory_optimized"},
+    {"sku": "Standard_E16s_v5", "vcpu": 16, "ram_gb": 128, "family": "memory_optimized"},
+    {"sku": "Standard_F2s_v2", "vcpu": 2, "ram_gb": 4, "family": "compute_optimized"},
+    {"sku": "Standard_F4s_v2", "vcpu": 4, "ram_gb": 8, "family": "compute_optimized"},
+    {"sku": "Standard_F8s_v2", "vcpu": 8, "ram_gb": 16, "family": "compute_optimized"},
+    {"sku": "Standard_F16s_v2", "vcpu": 16, "ram_gb": 32, "family": "compute_optimized"}
+  ],
+  "app_service": [
+    {"sku": "P0v3", "vcpu": 1, "ram_gb": 4},
+    {"sku": "P1v3", "vcpu": 2, "ram_gb": 8},
+    {"sku": "P2v3", "vcpu": 4, "ram_gb": 16},
+    {"sku": "P3v3", "vcpu": 8, "ram_gb": 32}
+  ],
+  "postgres_flexible": [
+    {"sku": "Standard_D2ds_v5", "vcpu": 2, "ram_gb": 8},
+    {"sku": "Standard_D4ds_v5", "vcpu": 4, "ram_gb": 16},
+    {"sku": "Standard_D8ds_v5", "vcpu": 8, "ram_gb": 32},
+    {"sku": "Standard_D16ds_v5", "vcpu": 16, "ram_gb": 64}
+  ],
+  "sql_vcore": [
+    {"sku": "GP_Gen5_2", "vcpu": 2, "ram_gb": 10.2},
+    {"sku": "GP_Gen5_4", "vcpu": 4, "ram_gb": 20.4},
+    {"sku": "GP_Gen5_6", "vcpu": 6, "ram_gb": 30.6},
+    {"sku": "GP_Gen5_8", "vcpu": 8, "ram_gb": 40.8},
+    {"sku": "GP_Gen5_10", "vcpu": 10, "ram_gb": 51},
+    {"sku": "GP_Gen5_12", "vcpu": 12, "ram_gb": 61.2},
+    {"sku": "GP_Gen5_14", "vcpu": 14, "ram_gb": 71.4},
+    {"sku": "GP_Gen5_16", "vcpu": 16, "ram_gb": 81.6}
+  ],
+  "redis": [
+    {"sku": "C1", "vcpu": 1, "ram_gb": 1, "tier": "Standard"},
+    {"sku": "C2", "vcpu": 2, "ram_gb": 2.5, "tier": "Standard"},
+    {"sku": "C3", "vcpu": 4, "ram_gb": 6, "tier": "Standard"},
+    {"sku": "C4", "vcpu": 2, "ram_gb": 13, "tier": "Standard"},
+    {"sku": "C5", "vcpu": 5, "ram_gb": 26, "tier": "Standard"},
+    {"sku": "C6", "vcpu": 8, "ram_gb": 53, "tier": "Standard"},
+    {"sku": "P1", "vcpu": 2, "ram_gb": 6, "tier": "Premium"},
+    {"sku": "P2", "vcpu": 4, "ram_gb": 13, "tier": "Premium"},
+    {"sku": "P3", "vcpu": 8, "ram_gb": 26, "tier": "Premium"},
+    {"sku": "P4", "vcpu": 8, "ram_gb": 53, "tier": "Premium"},
+    {"sku": "P5", "vcpu": 10, "ram_gb": 120, "tier": "Premium"}
+  ]
+}

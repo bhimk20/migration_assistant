@@ -1,0 +1,26 @@
+[project]
+name = "migration-assistant"
+version = "0.1.0"
+description = "Cloud pricing recommendation backend"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "pydantic>=2.12",
+    "httpx",
+    "pandas",
+    "openpyxl",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "ruff",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100

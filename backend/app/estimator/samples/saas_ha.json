@@ -1,0 +1,60 @@
+{
+  "name": "Multi-tenant SaaS (high availability)",
+  "description": "Multi-tenant SaaS with a VM-hosted web tier, a scaled API tier, a highly available SQL Server database, Redis cache, a load balancer and high egress.",
+  "region": "us-east",
+  "environment": "prod",
+  "monthly_egress_gb": 15000,
+  "components": [
+    {
+      "id": "web_frontend",
+      "type": "web",
+      "name": "Tenant web UI",
+      "vcpu": 4,
+      "ram_gb": 8,
+      "instances": 3,
+      "ha": true,
+      "hosting": "vm",
+      "avg_cpu_percent": 20
+    },
+    {
+      "id": "tenant_api",
+      "type": "api",
+      "name": "Tenant-aware API",
+      "vcpu": 4,
+      "ram_gb": 16,
+      "instances": 4,
+      "ha": true,
+      "hosting": "app_service"
+    },
+    {
+      "id": "tenant_db",
+      "type": "sql_db",
+      "name": "Tenant database",
+      "engine": "sqlserver",
+      "vcpu": 16,
+      "ram_gb": 64,
+      "storage_gb": 2000,
+      "ha": true
+    },
+    {
+      "id": "session_cache",
+      "type": "cache",
+      "name": "Session and query cache",
+      "memory_gb": 32,
+      "ha": true
+    },
+    {
+      "id": "edge_lb",
+      "type": "load_balancer",
+      "name": "Public load balancer",
+      "layer": 7,
+      "data_processed_gb": 15000
+    }
+  ],
+  "connections": [
+    { "from": "edge_lb", "to": "web_frontend" },
+    { "from": "web_frontend", "to": "tenant_api" },
+    { "from": "tenant_api", "to": "tenant_db" },
+    { "from": "tenant_api", "to": "session_cache" }
+  ]
+}
