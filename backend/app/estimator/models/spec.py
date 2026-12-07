@@ -4,7 +4,16 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-Region = Literal["us-east", "us-west", "eu-west", "eu-central", "ap-south", "ap-southeast"]
+Region = Literal[
+    "ca-central",
+    "ca-east",
+    "us-east",
+    "us-west",
+    "eu-west",
+    "eu-central",
+    "ap-south",
+    "ap-southeast",
+]
 Environment = Literal["dev", "prod"]
 
 

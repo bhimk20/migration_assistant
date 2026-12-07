@@ -88,7 +88,7 @@ export function ArchitectureDiagram({
       target: conn.to,
       type: "smoothstep",
       animated: animateFlow,
-      markerEnd: { type: MarkerType.ArrowClosed },
+      markerEnd: { type: MarkerType.ArrowClosed, color: "#64748b" },
       style: { stroke: "#64748b", strokeWidth: 1.75 },
     }));
   }, [spec.connections, animateFlow]);
@@ -363,8 +363,11 @@ export function ArchitectureDiagram({
       </div>
 
       {/* Interactive Canvas */}
-      <div className="relative flex-1 bg-canvas">
+      <div className="relative flex-1 bg-white">
         <ReactFlow
+          forceColorMode="light"
+          className="bg-white"
+          style={{ backgroundColor: "#ffffff" }}
           nodes={nodes}
           edges={edges}
           nodeTypes={nodeTypes}
@@ -383,12 +386,20 @@ export function ArchitectureDiagram({
             gap={16}
             size={1}
             color="#cbd5e1"
+            bgColor="#ffffff"
+            style={{ backgroundColor: "#ffffff" }}
           />
-          <Controls position="top-right" />
+          <Controls
+            position="top-right"
+            className="!border !border-border !bg-surface !shadow-xs"
+          />
           <MiniMap
             position="bottom-right"
             pannable
             zoomable
+            bgColor="#ffffff"
+            maskColor="rgba(241, 245, 249, 0.72)"
+            nodeColor="#cbd5e1"
             className="!border !border-border !bg-surface"
           />
           <Panel position="bottom-left">

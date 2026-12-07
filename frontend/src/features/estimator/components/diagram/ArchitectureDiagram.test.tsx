@@ -117,5 +117,10 @@ describe("ArchitectureDiagram", () => {
 
     expect(lrButton).toHaveAttribute("aria-pressed", "false");
     expect(tbButton).toHaveAttribute("aria-pressed", "true");
+
+    const flowEl = document.querySelector(".react-flow") as HTMLElement | null;
+    expect(flowEl).toBeInTheDocument();
+    expect(flowEl).toHaveClass("light");
+    expect(flowEl?.style.backgroundColor).toBe("rgb(255, 255, 255)");
   });
 });

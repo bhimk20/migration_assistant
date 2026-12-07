@@ -45,6 +45,14 @@ class ServerOut(BaseModel):
     confidence: str
 
 
+class ApplicationSummary(BaseModel):
+    application_id: str
+    application_name: str
+    environment: str | None = None
+    criticality: str | None = None
+    disposition: str | None = None
+
+
 # ----- Phase 2: Relationship resolver -----
 
 

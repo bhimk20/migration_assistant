@@ -1,4 +1,4 @@
-import { Layers, Loader2, Redo2, Sparkles, Undo2 } from "lucide-react";
+import { Loader2, Redo2, Sparkles, Undo2 } from "lucide-react";
 import type {
   Environment,
   Provider,
@@ -7,6 +7,8 @@ import type {
 } from "@/features/estimator/types";
 
 const REGIONS: { value: Region; label: string }[] = [
+  { value: "ca-central", label: "ca-central · Canada Central" },
+  { value: "ca-east", label: "ca-east · Canada East" },
   { value: "us-east", label: "us-east · US East" },
   { value: "us-west", label: "us-west · US West" },
   { value: "eu-west", label: "eu-west · EU West" },
@@ -62,82 +64,69 @@ export function Header({
 }: HeaderProps) {
   return (
     <header className="h-14 shrink-0 border-b border-border bg-surface px-4 flex items-center justify-between gap-3">
-      <div className="flex items-center gap-3 min-w-0">
-        <div className="flex items-center gap-2 shrink-0">
-          <div className="h-7 w-7 rounded bg-cobalt/10 border border-cobalt/20 flex items-center justify-center text-cobalt">
-            <Layers className="h-4 w-4" aria-hidden="true" />
-          </div>
-          <span className="text-sm font-semibold tracking-tight text-ink whitespace-nowrap">
-            Migration Assistant
-          </span>
-        </div>
-
-        <div className="h-5 w-px bg-border shrink-0" aria-hidden="true" />
-
-        <div className="flex items-center gap-2 min-w-0">
-          <label htmlFor="sample-select" className="sr-only">
-            Architecture sample
-          </label>
-          <select
-            id="sample-select"
-            value={activeSample ?? ""}
-            onChange={(e) => {
-              if (e.target.value) onSelectSample(e.target.value);
-            }}
-            className="h-8 rounded border border-border bg-canvas px-2.5 text-xs font-medium text-ink focus:border-cobalt focus:outline-none max-w-[200px] truncate"
-            title="Load sample architecture"
-          >
-            <option value="" disabled>
-              Select sample…
+      <div className="flex items-center gap-2 min-w-0">
+        <label htmlFor="sample-select" className="sr-only">
+          Architecture sample
+        </label>
+        <select
+          id="sample-select"
+          value={activeSample ?? ""}
+          onChange={(e) => {
+            if (e.target.value) onSelectSample(e.target.value);
+          }}
+          className="h-8 rounded border border-border bg-canvas px-2.5 text-xs font-medium text-ink focus:border-cobalt focus:outline-none max-w-[200px] truncate"
+          title="Load sample architecture"
+        >
+          <option value="" disabled>
+            Select sample…
+          </option>
+          {samples.map((s) => (
+            <option key={s.file} value={s.file}>
+              {s.name ?? s.file}
             </option>
-            {samples.map((s) => (
-              <option key={s.file} value={s.file}>
-                {s.name ?? s.file}
-              </option>
-            ))}
-          </select>
+          ))}
+        </select>
 
-          <label htmlFor="region-select" className="sr-only">
-            Target region
-          </label>
-          <select
-            id="region-select"
-            value={region}
-            onChange={(e) => onChangeRegion(e.target.value as Region)}
-            className="h-8 rounded border border-border bg-canvas px-2.5 font-mono text-xs text-ink focus:border-cobalt focus:outline-none"
-            title="Target region"
-          >
-            {REGIONS.map((r) => (
-              <option key={r.value} value={r.value}>
-                {r.label}
-              </option>
-            ))}
-          </select>
+        <label htmlFor="region-select" className="sr-only">
+          Target region
+        </label>
+        <select
+          id="region-select"
+          value={region}
+          onChange={(e) => onChangeRegion(e.target.value as Region)}
+          className="h-8 rounded border border-border bg-canvas px-2.5 font-mono text-xs text-ink focus:border-cobalt focus:outline-none"
+          title="Target region"
+        >
+          {REGIONS.map((r) => (
+            <option key={r.value} value={r.value}>
+              {r.label}
+            </option>
+          ))}
+        </select>
 
-          <div
-            role="group"
-            aria-label="Environment"
-            className="inline-flex h-8 rounded border border-border bg-canvas p-0.5 shrink-0"
-          >
-            {(["prod", "dev"] as const).map((env) => {
-              const active = environment === env;
-              return (
-                <button
-                  key={env}
-                  type="button"
-                  onClick={() => onChangeEnvironment(env)}
-                  aria-pressed={active}
-                  className={`px-2.5 text-xs font-medium rounded-xs transition-colors ${
-                    active
-                      ? "bg-surface text-ink shadow-2xs border border-border/70"
-                      : "text-ink-muted hover:text-ink"
-                  }`}
-                >
-                  {env}
-                </button>
-              );
-            })}
-          </div>
+        <div
+          role="group"
+          aria-label="Environment"
+          className="inline-flex h-8 rounded border border-border bg-canvas p-0.5 shrink-0"
+        >
+          {(["prod", "dev"] as const).map((env) => {
+            const active = environment === env;
+            return (
+              <button
+                key={env}
+                type="button"
+                onClick={() => onChangeEnvironment(env)}
+                aria-pressed={active}
+                className={`px-2.5 text-xs font-medium rounded-xs transition-colors ${
+                  active
+                    ? "bg-surface text-ink shadow-2xs border border-border/70"
+                    : "text-ink-muted hover:text-ink"
+                }`}
+              >
+                {env}
+              </button>
+            );
+          })}
         </div>
       </div>
 

@@ -21,6 +21,10 @@
 }
 
 @layer base {
+  :root {
+    color-scheme: light;
+  }
+
   body {
     font-family: var(--font-sans);
     background-color: var(--color-canvas);
@@ -30,4 +34,26 @@
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
+}
+
+/* Enforce crisp light theme on @xyflow/react regardless of OS dark-mode preference or @layer xyflow cascade */
+.react-flow {
+  color-scheme: light;
+  --xy-background-color: #ffffff;
+  --xy-background-pattern-color: #cbd5e1;
+  --xy-controls-button-background-color: #ffffff;
+  --xy-controls-button-background-color-hover: #f6f8fa;
+  --xy-controls-button-color: #0f172a;
+  --xy-controls-button-color-hover: #0f172a;
+  --xy-controls-button-border-color: #d8e0e8;
+  --xy-minimap-background-color: #ffffff;
+  --xy-minimap-mask-background-color: rgba(241, 245, 249, 0.72);
+  --xy-minimap-node-background-color: #cbd5e1;
+  --xy-edge-label-background-color: #ffffff;
+  --xy-edge-label-color: #0f172a;
+  background-color: #ffffff;
+}
+
+.react-flow__background {
+  background-color: #ffffff;
 }

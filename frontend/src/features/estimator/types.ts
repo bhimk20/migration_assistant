@@ -5,6 +5,8 @@
  */
 
 export type Region =
+  | "ca-central"
+  | "ca-east"
   | "us-east"
   | "us-west"
   | "eu-west"

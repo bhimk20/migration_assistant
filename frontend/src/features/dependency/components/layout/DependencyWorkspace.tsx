@@ -1,0 +1,471 @@
+import { useCallback, useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { ApiError } from "@/shared/api/http";
+import {
+  downloadFindingsXlsx,
+  fetchApplicationBom,
+  fetchApplicationBomSpec,
+  fetchApplicationComponents,
+  fetchApplicationResolution,
+  fetchApplicationShared,
+  fetchApplications,
+  fetchDependencyGraph,
+  fetchDependencyMatrix,
+  fetchInventorySummary,
+  fetchMigrationGroups,
+  fetchProfile,
+  fetchReviews,
+  runIngest,
+} from "../../api";
+import { useDependencyStore } from "../../store/dependencyStore";
+import type { DependencyTab } from "../../types";
+import { BomPanel } from "../bom/BomPanel";
+import { ComponentsPanel } from "../components/ComponentsPanel";
+import { DependencyGraphPanel } from "../graph/DependencyGraphPanel";
+import { MigrationGroupsPanel } from "../groups/MigrationGroupsPanel";
+import { ReviewsDrawer } from "../inventory/ReviewsDrawer";
+import { DependencyMatrixPanel } from "../matrix/DependencyMatrixPanel";
+import { ApplicationOverview } from "../overview/ApplicationOverview";
+import { SharedInfraPanel } from "../shared/SharedInfraPanel";
+import { ApplicationIdSearch } from "./ApplicationIdSearch";
+import { DependencyHeader } from "./DependencyHeader";
+
+type PrimaryTabId = "overview" | "dependencies" | "components" | "groups" | "bom";
+
+const PRIMARY_TABS: { id: PrimaryTabId; label: string; target: DependencyTab }[] = [
+  { id: "overview", label: "Overview", target: "overview" },
+  { id: "dependencies", label: "Dependencies", target: "graph" },
+  { id: "components", label: "Components", target: "components" },
+  { id: "groups", label: "Migration Plan", target: "groups" },
+  { id: "bom", label: "Cost BOM", target: "bom" },
+];
+
+const DEPENDENCY_SUBTABS: { id: DependencyTab; label: string }[] = [
+  { id: "graph", label: "Graph" },
+  { id: "matrix", label: "Evidence Matrix" },
+  { id: "shared", label: "Shared Infrastructure" },
+];
+
+export interface DependencyWorkspaceProps {
+  onOpenInEstimator?: (spec: Record<string, unknown>) => void;
+}
+
+function isNeedsIngestError(err: unknown): boolean {
+  return err instanceof ApiError && err.status === 409;
+}
+
+function getPrimaryTab(activeTab: DependencyTab): PrimaryTabId {
+  if (activeTab === "graph" || activeTab === "matrix" || activeTab === "shared") {
+    return "dependencies";
+  }
+  return activeTab;
+}
+
+export function DependencyWorkspace({ onOpenInEstimator }: DependencyWorkspaceProps) {
+  const queryClient = useQueryClient();
+  const [ingestBanner, setIngestBanner] = useState<string | null>(null);
+  const [specError, setSpecError] = useState<string | null>(null);
+
+  const selectedAppId = useDependencyStore((s) => s.selectedAppId);
+  const activeTab = useDependencyStore((s) => s.activeTab);
+  const graphDepth = useDependencyStore((s) => s.graphDepth);
+  const graphStatus = useDependencyStore((s) => s.graphStatus);
+  const includeRetiredBom = useDependencyStore((s) => s.includeRetiredBom);
+  const selectedRegion = useDependencyStore((s) => s.selectedRegion);
+  const searchQuery = useDependencyStore((s) => s.searchQuery);
+  const reviewsOpen = useDependencyStore((s) => s.reviewsOpen);
+
+  const setSelectedAppId = useDependencyStore((s) => s.setSelectedAppId);
+  const setActiveTab = useDependencyStore((s) => s.setActiveTab);
+  const setGraphDepth = useDependencyStore((s) => s.setGraphDepth);
+  const setGraphStatus = useDependencyStore((s) => s.setGraphStatus);
+  const setIncludeRetiredBom = useDependencyStore((s) => s.setIncludeRetiredBom);
+  const setSelectedRegion = useDependencyStore((s) => s.setSelectedRegion);
+  const setSearchQuery = useDependencyStore((s) => s.setSearchQuery);
+  const setReviewsOpen = useDependencyStore((s) => s.setReviewsOpen);
+
+  const summaryQuery = useQuery({
+    queryKey: ["dependency", "summary"],
+    queryFn: fetchInventorySummary,
+    retry: false,
+  });
+
+  const appsQuery = useQuery({
+    queryKey: ["dependency", "applications"],
+    queryFn: fetchApplications,
+    retry: false,
+  });
+
+  const reviewsQuery = useQuery({
+    queryKey: ["dependency", "reviews"],
+    queryFn: fetchReviews,
+    enabled: reviewsOpen,
+    retry: false,
+  });
+
+  const profileQuery = useQuery({
+    queryKey: ["dependency", "profile"],
+    queryFn: fetchProfile,
+    enabled: reviewsOpen,
+    retry: false,
+  });
+
+  const needsIngest =
+    isNeedsIngestError(summaryQuery.error) || isNeedsIngestError(appsQuery.error);
+
+  useEffect(() => {
+    const apps = appsQuery.data;
+    if (!apps || apps.length === 0) return;
+    if (!selectedAppId || !apps.some((a) => a.application_id === selectedAppId)) {
+      setSelectedAppId(apps[0].application_id);
+    }
+  }, [appsQuery.data, selectedAppId, setSelectedAppId]);
+
+  const overviewQuery = useQuery({
+    queryKey: ["dependency", "overview", selectedAppId],
+    queryFn: () => fetchApplicationResolution(selectedAppId!),
+    enabled: Boolean(selectedAppId) && activeTab === "overview",
+  });
+
+  const sharedQuery = useQuery({
+    queryKey: ["dependency", "shared", selectedAppId],
+    queryFn: () => fetchApplicationShared(selectedAppId!),
+    enabled: Boolean(selectedAppId) && activeTab === "shared",
+  });
+
+  const matrixQuery = useQuery({
+    queryKey: ["dependency", "matrix", selectedAppId],
+    queryFn: () => fetchDependencyMatrix(selectedAppId!),
+    enabled: Boolean(selectedAppId) && activeTab === "matrix",
+  });
+
+  const componentsQuery = useQuery({
+    queryKey: ["dependency", "components", selectedAppId],
+    queryFn: () => fetchApplicationComponents(selectedAppId!),
+    enabled: Boolean(selectedAppId) && activeTab === "components",
+  });
+
+  const graphQuery = useQuery({
+    queryKey: ["dependency", "graph", selectedAppId, graphDepth, graphStatus],
+    queryFn: () => fetchDependencyGraph(selectedAppId!, graphDepth, graphStatus),
+    enabled: Boolean(selectedAppId) && activeTab === "graph",
+  });
+
+  const groupsQuery = useQuery({
+    queryKey: ["dependency", "groups", selectedAppId],
+    queryFn: () => fetchMigrationGroups(selectedAppId!),
+    enabled: Boolean(selectedAppId) && activeTab === "groups",
+  });
+
+  const bomQuery = useQuery({
+    queryKey: ["dependency", "bom", selectedAppId, includeRetiredBom],
+    queryFn: () => fetchApplicationBom(selectedAppId!, includeRetiredBom),
+    enabled: Boolean(selectedAppId) && activeTab === "bom",
+  });
+
+  const ingestMutation = useMutation({
+    mutationFn: runIngest,
+    onSuccess: (report) => {
+      setIngestBanner(
+        `Ingest completed: ${report.servers} servers, ${report.reviews} open review(s)${
+          report.errors.length > 0 ? `, ${report.errors.length} error(s)` : ""
+        }.`,
+      );
+      void queryClient.invalidateQueries({ queryKey: ["dependency"] });
+    },
+    onError: (err) => {
+      setIngestBanner(err instanceof Error ? err.message : "Ingest failed");
+    },
+  });
+
+  const exportMutation = useMutation({
+    mutationFn: downloadFindingsXlsx,
+    onSuccess: (blob) => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "findings.xlsx";
+      a.click();
+      URL.revokeObjectURL(url);
+    },
+  });
+
+  const openSpecMutation = useMutation({
+    mutationFn: () => fetchApplicationBomSpec(selectedAppId!, selectedRegion),
+    onMutate: () => setSpecError(null),
+    onSuccess: (spec) => {
+      onOpenInEstimator?.(spec);
+    },
+    onError: (err) => {
+      setSpecError(
+        err instanceof Error ? err.message : "Failed to adapt BOM to ArchitectureSpec",
+      );
+    },
+  });
+
+  const handleRunIngest = useCallback(() => {
+    setIngestBanner(null);
+    ingestMutation.mutate();
+  }, [ingestMutation]);
+
+  const handleExportXlsx = useCallback(() => {
+    exportMutation.mutate();
+  }, [exportMutation]);
+
+  const handleOpenInEstimator = useCallback(() => {
+    if (!selectedAppId) return;
+    openSpecMutation.mutate();
+  }, [selectedAppId, openSpecMutation]);
+
+  const selectedApp = appsQuery.data?.find((a) => a.application_id === selectedAppId);
+  const primaryTab = getPrimaryTab(activeTab);
+
+  return (
+    <div className="flex-1 flex flex-col min-h-0 overflow-hidden bg-canvas">
+      <DependencyHeader
+        summary={summaryQuery.data ?? null}
+        isIngesting={ingestMutation.isPending}
+        isExporting={exportMutation.isPending}
+        onRunIngest={handleRunIngest}
+        onExportXlsx={handleExportXlsx}
+        onOpenReviews={() => setReviewsOpen(true)}
+      />
+
+      {ingestBanner && (
+        <div className="bg-surface border-b border-border px-5 py-2 text-xs text-ink-secondary flex items-center justify-between">
+          <span>{ingestBanner}</span>
+          <button
+            type="button"
+            onClick={() => setIngestBanner(null)}
+            className="text-ink-muted hover:text-ink font-medium"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      <main className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+        {selectedAppId ? (
+          <>
+            <div className="bg-surface border-b border-border px-6 pt-4 shrink-0">
+              <div className="flex flex-wrap items-start justify-between gap-4 mb-3">
+                <div className="min-w-0">
+                  <div className="flex items-baseline gap-2.5">
+                    <h1 className="text-lg font-semibold tracking-tight text-ink truncate">
+                      {selectedApp?.application_name ?? selectedAppId}
+                    </h1>
+                    <span className="font-mono text-xs text-ink-muted shrink-0">
+                      {selectedAppId}
+                    </span>
+                  </div>
+                  <p className="text-xs text-ink-muted mt-0.5">
+                    {[
+                      selectedApp?.environment,
+                      selectedApp?.criticality
+                        ? `${selectedApp.criticality} criticality`
+                        : null,
+                      selectedApp?.disposition,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || "Application inventory record"}
+                  </p>
+                </div>
+
+                <div className="w-full sm:w-80 lg:w-96 shrink-0">
+                  <ApplicationIdSearch
+                    applications={appsQuery.data ?? []}
+                    selectedAppId={selectedAppId}
+                    searchQuery={searchQuery}
+                    isLoading={appsQuery.isLoading}
+                    needsIngest={needsIngest}
+                    onSelectApp={(apmId) => {
+                      setSpecError(null);
+                      setSelectedAppId(apmId);
+                    }}
+                    onSearchChange={setSearchQuery}
+                  />
+                </div>
+              </div>
+
+              <nav
+                aria-label="Dependency analysis views"
+                className="flex items-center gap-6 -mb-px"
+              >
+                {PRIMARY_TABS.map((tab) => {
+                  const active = primaryTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => {
+                        if (tab.id === "dependencies" && primaryTab === "dependencies") {
+                          return;
+                        }
+                        setActiveTab(tab.target);
+                      }}
+                      className={`pb-2.5 text-xs font-medium border-b-2 transition-colors ${
+                        active
+                          ? "border-cobalt text-cobalt"
+                          : "border-transparent text-ink-secondary hover:text-ink"
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-6 py-5 min-h-0">
+              <div className="max-w-6xl mx-auto space-y-5">
+                {primaryTab === "dependencies" && (
+                  <div
+                    className="inline-flex rounded border border-border bg-surface p-0.5"
+                    role="tablist"
+                    aria-label="Dependency subviews"
+                  >
+                    {DEPENDENCY_SUBTABS.map((sub) => {
+                      const active = activeTab === sub.id;
+                      return (
+                        <button
+                          key={sub.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          onClick={() => setActiveTab(sub.id)}
+                          className={`h-7 px-3 rounded text-xs font-medium transition-colors ${
+                            active
+                              ? "bg-cobalt text-white"
+                              : "text-ink-secondary hover:text-ink"
+                          }`}
+                        >
+                          {sub.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {activeTab === "overview" && (
+                  <ApplicationOverview
+                    data={overviewQuery.data}
+                    isLoading={overviewQuery.isLoading}
+                    error={overviewQuery.error}
+                  />
+                )}
+                {activeTab === "graph" && (
+                  <DependencyGraphPanel
+                    data={graphQuery.data}
+                    depth={graphDepth}
+                    statusFilter={graphStatus}
+                    isLoading={graphQuery.isLoading}
+                    error={graphQuery.error}
+                    onDepthChange={setGraphDepth}
+                    onStatusFilterChange={setGraphStatus}
+                  />
+                )}
+                {activeTab === "matrix" && (
+                  <DependencyMatrixPanel
+                    data={matrixQuery.data}
+                    isLoading={matrixQuery.isLoading}
+                    error={matrixQuery.error}
+                  />
+                )}
+                {activeTab === "shared" && (
+                  <SharedInfraPanel
+                    data={sharedQuery.data}
+                    isLoading={sharedQuery.isLoading}
+                    error={sharedQuery.error}
+                  />
+                )}
+                {activeTab === "components" && (
+                  <ComponentsPanel
+                    data={componentsQuery.data}
+                    isLoading={componentsQuery.isLoading}
+                    error={componentsQuery.error}
+                  />
+                )}
+                {activeTab === "groups" && (
+                  <MigrationGroupsPanel
+                    data={groupsQuery.data}
+                    isLoading={groupsQuery.isLoading}
+                    error={groupsQuery.error}
+                    isExporting={exportMutation.isPending}
+                    onExportXlsx={handleExportXlsx}
+                  />
+                )}
+                {activeTab === "bom" && (
+                  <BomPanel
+                    data={bomQuery.data}
+                    includeRetired={includeRetiredBom}
+                    region={selectedRegion}
+                    isLoading={bomQuery.isLoading}
+                    isOpeningSpec={openSpecMutation.isPending}
+                    error={bomQuery.error}
+                    specError={specError}
+                    onToggleIncludeRetired={setIncludeRetiredBom}
+                    onRegionChange={setSelectedRegion}
+                    onOpenInEstimator={handleOpenInEstimator}
+                  />
+                )}
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="flex-1 flex flex-col min-h-0">
+            <div className="bg-surface border-b border-border px-6 py-3 flex flex-wrap items-center justify-between gap-4 shrink-0">
+              <span className="text-xs font-medium text-ink-secondary">
+                Application lookup
+              </span>
+              <div className="w-full sm:w-80 lg:w-96 shrink-0">
+                <ApplicationIdSearch
+                  applications={appsQuery.data ?? []}
+                  selectedAppId={selectedAppId}
+                  searchQuery={searchQuery}
+                  isLoading={appsQuery.isLoading}
+                  needsIngest={needsIngest}
+                  onSelectApp={(apmId) => {
+                    setSpecError(null);
+                    setSelectedAppId(apmId);
+                  }}
+                  onSearchChange={setSearchQuery}
+                />
+              </div>
+            </div>
+            <div className="flex-1 flex items-center justify-center p-8">
+              <div className="max-w-sm text-center space-y-3">
+                <h2 className="text-sm font-semibold text-ink">
+                  {needsIngest ? "No inventory loaded" : "Select an application"}
+                </h2>
+                <p className="text-xs text-ink-secondary leading-relaxed">
+                  {needsIngest
+                    ? "Run ingest to load CMDB, BA-AS, Axonius, ARM, VISUAL-GROUP, and RVTools exports."
+                    : "Search by Application ID above to review its infrastructure, dependencies, and Cost BOM."}
+                </p>
+                {needsIngest && (
+                  <button
+                    type="button"
+                    onClick={handleRunIngest}
+                    disabled={ingestMutation.isPending}
+                    className="h-8 px-4 rounded bg-cobalt hover:bg-cobalt-hover text-white text-xs font-medium disabled:opacity-50"
+                  >
+                    {ingestMutation.isPending ? "Ingesting…" : "Run Ingest"}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
+
+      <ReviewsDrawer
+        open={reviewsOpen}
+        reviews={reviewsQuery.data ?? []}
+        profile={profileQuery.data ?? null}
+        isLoading={reviewsQuery.isLoading}
+        onClose={() => setReviewsOpen(false)}
+      />
+    </div>
+  );
+}

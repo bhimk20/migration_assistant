@@ -8,6 +8,8 @@ import type {
 } from "@/features/estimator/types";
 
 export const REGIONS: { value: Region; label: string }[] = [
+  { value: "ca-central", label: "Canada Central" },
+  { value: "ca-east", label: "Canada East" },
   { value: "us-east", label: "US East" },
   { value: "us-west", label: "US West" },
   { value: "eu-west", label: "EU West" },

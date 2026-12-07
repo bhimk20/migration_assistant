@@ -19,6 +19,7 @@ from app.dependency.models import (
     ApplicationComponentsResponse,
     ApplicationResolutionResponse,
     ApplicationSharedResponse,
+    ApplicationSummary,
     DependencyGraphResponse,
     DependencyMatrixResponse,
     IngestReport,
@@ -77,6 +78,11 @@ def inventory_reviews() -> list[ReviewItem]:
 
 
 # ----- Phase 2: Relationship Resolver -----
+
+
+@router.get("/applications", response_model=list[ApplicationSummary])
+def list_applications() -> list[ApplicationSummary]:
+    return [ApplicationSummary(**row) for row in _existing_store().list_applications()]
 
 
 @router.get("/applications/{apm_id}", response_model=ApplicationResolutionResponse)

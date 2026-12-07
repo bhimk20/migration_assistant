@@ -3,12 +3,18 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useStore } from "zustand";
 import {
   BarChart3,
+  Calculator,
   FileCode2,
   GitBranch,
+  Layers,
+  Network,
+  PanelLeftClose,
+  PanelLeftOpen,
   PanelRightClose,
   SlidersHorizontal,
 } from "lucide-react";
 
+import { DependencyWorkspace } from "@/features/dependency/components/layout/DependencyWorkspace";
 import {
   fetchRecommendations,
   fetchSample,
@@ -40,6 +46,9 @@ const TABS: {
 ];
 
 export default function App() {
+  const [workspaceMode, setWorkspaceMode] = useState<"dependency" | "estimator">("dependency");
+  const [navCollapsed, setNavCollapsed] = useState(false);
+  const [componentsSidebarCollapsed, setComponentsSidebarCollapsed] = useState(false);
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [specSubTab, setSpecSubTab] = useState<"meta" | "json">("meta");
   const initialLoadedRef = useRef(false);
@@ -167,9 +176,124 @@ export default function App() {
     runCalculation(spec, providers);
   }, [runCalculation, spec, providers]);
 
+  const handleOpenBomInEstimator = useCallback(
+    (adaptedSpec: Record<string, unknown>) => {
+      const nextSpec = adaptedSpec as unknown as ArchitectureSpec;
+      loadSpec(nextSpec, null);
+      setWorkspaceMode("estimator");
+      setActiveTab("pricing");
+      runCalculation(nextSpec, useSpecStore.getState().providers);
+    },
+    [loadSpec, setActiveTab, runCalculation],
+  );
+
   return (
-    <div className="h-screen flex flex-col bg-canvas text-ink overflow-hidden">
-      <Header
+    <div className="h-screen flex bg-canvas text-ink overflow-hidden">
+      {/* Persistent enterprise primary navigation sidebar */}
+      <aside
+        aria-label="Primary navigation"
+        className={`shrink-0 bg-surface border-r border-border flex flex-col transition-all duration-150 ${
+          navCollapsed ? "w-14" : "w-56"
+        }`}
+      >
+        <div
+          className={`h-12 border-b border-border flex items-center shrink-0 ${
+            navCollapsed ? "px-2 justify-center" : "px-3 justify-between gap-2"
+          }`}
+        >
+          {navCollapsed ? (
+            <button
+              type="button"
+              onClick={() => setNavCollapsed(false)}
+              aria-label="Expand navigation sidebar"
+              title="Expand navigation sidebar"
+              className="h-8 w-8 rounded text-ink-muted hover:text-ink hover:bg-canvas inline-flex items-center justify-center shrink-0 transition-colors"
+            >
+              <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+            </button>
+          ) : (
+            <>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="h-7 w-7 rounded bg-cobalt/10 border border-cobalt/20 flex items-center justify-center text-cobalt shrink-0">
+                  <Layers className="h-4 w-4" aria-hidden="true" />
+                </div>
+                <span className="text-sm font-semibold tracking-tight text-ink truncate">
+                  Migration Assistant
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setNavCollapsed(true)}
+                aria-label="Collapse navigation sidebar"
+                title="Collapse navigation sidebar"
+                className="h-7 w-7 rounded text-ink-muted hover:text-ink hover:bg-canvas inline-flex items-center justify-center shrink-0 transition-colors"
+              >
+                <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </>
+          )}
+        </div>
+
+        <nav className="flex-1 p-2 space-y-4 overflow-y-auto">
+          <div>
+            {!navCollapsed && (
+              <div className="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                Workflow
+              </div>
+            )}
+            <div className="space-y-1" role="tablist" aria-orientation="vertical">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={workspaceMode === "dependency"}
+                aria-label="1. Dependency Analysis"
+                title="1. Dependency Analysis"
+                onClick={() => setWorkspaceMode("dependency")}
+                className={`w-full h-9 rounded text-xs font-medium flex items-center transition-colors ${
+                  navCollapsed ? "justify-center px-0" : "px-2.5 gap-2.5"
+                } ${
+                  workspaceMode === "dependency"
+                    ? "bg-cobalt/10 text-cobalt"
+                    : "text-ink-secondary hover:bg-canvas hover:text-ink"
+                }`}
+              >
+                <Network className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {!navCollapsed && (
+                  <span className="truncate">1. Dependency Analysis</span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={workspaceMode === "estimator"}
+                aria-label="2. Migration & Cost"
+                title="2. Migration & Cost"
+                onClick={() => setWorkspaceMode("estimator")}
+                className={`w-full h-9 rounded text-xs font-medium flex items-center transition-colors ${
+                  navCollapsed ? "justify-center px-0" : "px-2.5 gap-2.5"
+                } ${
+                  workspaceMode === "estimator"
+                    ? "bg-cobalt/10 text-cobalt"
+                    : "text-ink-secondary hover:bg-canvas hover:text-ink"
+                }`}
+              >
+                <Calculator className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {!navCollapsed && (
+                  <span className="truncate">2. Migration &amp; Cost</span>
+                )}
+              </button>
+            </div>
+          </div>
+        </nav>
+      </aside>
+
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+        {workspaceMode === "dependency" ? (
+          <DependencyWorkspace onOpenInEstimator={handleOpenBomInEstimator} />
+        ) : (
+          <>
+            <Header
         samples={samplesQuery.data ?? []}
         activeSample={activeSample}
         onSelectSample={(file) => void handleSelectSample(file)}
@@ -190,20 +314,38 @@ export default function App() {
       />
 
       <div className="flex-1 flex min-h-0 overflow-hidden">
-        <ComponentSidebar
-          components={spec.components}
-          selectedId={selectedComponentId}
-          onSelectComponent={handleSelectComponent}
-          onAddComponent={() => setAddModalOpen(true)}
-          costByComponentId={costByComponentId}
-        />
+        {!componentsSidebarCollapsed && (
+          <ComponentSidebar
+            components={spec.components}
+            selectedId={selectedComponentId}
+            onSelectComponent={handleSelectComponent}
+            onAddComponent={() => setAddModalOpen(true)}
+            onCollapse={() => setComponentsSidebarCollapsed(true)}
+            costByComponentId={costByComponentId}
+          />
+        )}
 
         {/* Center workspace */}
         <main className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
           {/* Sub-header with architecture title & view tabs */}
           <div className="bg-surface border-b border-border px-6 pt-3 flex items-end justify-between gap-4 shrink-0">
             <div className="min-w-0">
-              <div className="flex items-baseline gap-3 mb-2">
+              <div className="flex items-center gap-3 mb-2">
+                {componentsSidebarCollapsed && (
+                  <button
+                    type="button"
+                    onClick={() => setComponentsSidebarCollapsed(false)}
+                    aria-label="Expand components sidebar"
+                    title="Expand components sidebar"
+                    className="h-7 px-2.5 rounded border border-border bg-canvas hover:bg-surface-subtle text-xs font-medium text-ink inline-flex items-center gap-1.5 shrink-0 transition-colors"
+                  >
+                    <PanelLeftOpen className="h-3.5 w-3.5 text-cobalt" aria-hidden="true" />
+                    <span>Components</span>
+                    <span className="rounded bg-surface-subtle px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-ink-muted">
+                      {spec.components.length}
+                    </span>
+                  </button>
+                )}
                 <h1 className="text-base font-semibold text-ink truncate">
                   {spec.name}
                 </h1>
@@ -245,10 +387,12 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setInspectorOpen(true)}
-                className="mb-2 h-7 px-2.5 rounded border border-border bg-canvas hover:bg-surface-subtle text-xs font-medium text-ink inline-flex items-center gap-1.5"
+                className="mb-2 h-7 px-2.5 rounded border border-border bg-canvas hover:bg-surface-subtle text-xs font-medium text-ink inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
               >
-                <SlidersHorizontal className="h-3.5 w-3.5 text-cobalt" />
-                <span>Inspect {selectedComponent.name || selectedComponent.id}</span>
+                <SlidersHorizontal className="h-3.5 w-3.5 text-cobalt shrink-0" aria-hidden="true" />
+                <span className="max-w-[220px] truncate">
+                  Inspect {selectedComponent.name || selectedComponent.id}
+                </span>
               </button>
             )}
           </div>
@@ -434,6 +578,9 @@ export default function App() {
       />
 
       <AgentPlaceholder open={agentOpen} onClose={() => setAgentOpen(false)} />
+          </>
+        )}
+      </div>
     </div>
   );
 }

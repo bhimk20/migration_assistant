@@ -61,6 +61,12 @@ def test_profile_after_ingest(client: TestClient):
 
 def test_phase2_application_resolve_endpoint(client: TestClient):
     client.post("/dependency/ingest")
+    apps_resp = client.get("/dependency/applications")
+    assert apps_resp.status_code == 200
+    apps = apps_resp.json()
+    assert len(apps) == 7
+    assert apps[0]["application_id"] == "APM0000001"
+
     resp = client.get("/dependency/applications/APM0000001")
     assert resp.status_code == 200
     data = resp.json()
