@@ -79,7 +79,7 @@ class ProviderResult(BaseModel):
     provider: Provider
     supported: bool = True
     message: str | None = None
-    currency: str = "USD"
+    currency: str = "CAD"
     region: str | None = None
     components: list[ComponentPricing] = Field(default_factory=list)
     total_monthly_cost: float = 0

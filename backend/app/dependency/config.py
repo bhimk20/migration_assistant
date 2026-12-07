@@ -1,4 +1,8 @@
-"""Filesystem locations and file-discovery patterns for dependency-analysis sources."""
+"""Filesystem locations and source defaults for dependency-analysis exports.
+
+File discovery matches exports strictly by column headers (see ``ingest/sources.py``)
+rather than filename patterns.
+"""
 
 from __future__ import annotations
 
@@ -11,17 +15,9 @@ BACKEND_DIR = Path(__file__).resolve().parents[2]
 _DEFAULT_DATA_DIR = BACKEND_DIR / "data" / "raw"
 _DEFAULT_DB_PATH = BACKEND_DIR / "data" / "dependency.sqlite"
 
-# Glob patterns (matched case-insensitively against the file name) per source.
-FILE_PATTERNS: dict[str, str] = {
-    "cmdb": "cmdb_ci_server*.csv",
-    "baas": "BA_AS_Server*.csv",
-    "axonius": "axonius-devices_*.csv",
-    "visual_group": "VISUAL-GROUP*.csv",
-    "arm": "ARM ServiceNow*.xlsx",
-    "rvtools": "*rvtools*.xlsx",
-}
+SUPPORTED_EXTENSIONS: tuple[str, ...] = (".xlsx", ".xlsm", ".csv")
 
-# Sheet to read for sources whose workbook has a named sheet; others use the first sheet.
+# Sheet to read for sources whose workbook has a named sheet; others use the detected/first sheet.
 DEFAULT_SHEETS: dict[str, str] = {
     "rvtools": "vInfo",
 }

@@ -14,7 +14,7 @@ function formatCurrency(amount: number, currency: string): string {
   try {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
-      currency: currency || "USD",
+      currency: currency || "CAD",
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }).format(amount);
@@ -28,7 +28,7 @@ function formatUnitPrice(amount: number, currency: string): string {
   try {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
-      currency: currency || "USD",
+      currency: currency || "CAD",
       minimumFractionDigits: 2,
       maximumFractionDigits: decimals,
     }).format(amount);
@@ -68,7 +68,7 @@ function UnpricedBadge() {
 
 export function ComponentPricingTable({
   components,
-  currency = "USD",
+  currency = "CAD",
   onSelectComponent,
 }: ComponentPricingTableProps) {
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());

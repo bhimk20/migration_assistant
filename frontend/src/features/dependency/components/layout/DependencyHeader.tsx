@@ -1,13 +1,24 @@
-import { AlertCircle, Download, Loader2, RefreshCw } from "lucide-react";
+import {
+  AlertCircle,
+  Download,
+  Loader2,
+  PanelRightClose,
+  PanelRightOpen,
+  RefreshCw,
+} from "lucide-react";
 import type { InventorySummary } from "@/features/dependency/types";
 
 export interface DependencyHeaderProps {
   summary?: InventorySummary | null;
   isIngesting: boolean;
   isExporting: boolean;
+  sourcesOpen?: boolean;
+  loadedSourcesCount?: number;
+  totalSourcesCount?: number;
   onRunIngest: () => void;
   onExportXlsx: () => void;
   onOpenReviews: () => void;
+  onToggleSources?: () => void;
 }
 
 const OPERATIONAL_STATUS_KEYS = new Set(["operational", "active", "in_service", "running"]);
@@ -29,9 +40,13 @@ export function DependencyHeader({
   summary,
   isIngesting,
   isExporting,
+  sourcesOpen = true,
+  loadedSourcesCount,
+  totalSourcesCount,
   onRunIngest,
   onExportXlsx,
   onOpenReviews,
+  onToggleSources,
 }: DependencyHeaderProps) {
   const operationalCount = summary
     ? sumMatchingStatuses(summary.server_counts_by_status, OPERATIONAL_STATUS_KEYS)
@@ -104,6 +119,36 @@ export function DependencyHeader({
           )}
           <span>{isIngesting ? "Ingesting…" : "Run Ingest"}</span>
         </button>
+
+        {onToggleSources && (
+          <button
+            type="button"
+            onClick={onToggleSources}
+            aria-expanded={sourcesOpen}
+            title={
+              sourcesOpen
+                ? "Hide Excel Data Sources sidebar"
+                : "Show Excel Data Sources sidebar"
+            }
+            className={`h-7 px-2.5 rounded border text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+              sourcesOpen
+                ? "border-cobalt/40 bg-cobalt/10 text-cobalt"
+                : "border-border bg-surface text-ink-secondary hover:text-ink"
+            }`}
+          >
+            {sourcesOpen ? (
+              <PanelRightClose className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <PanelRightOpen className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            <span>Data Sources</span>
+            {totalSourcesCount !== undefined && totalSourcesCount > 0 && (
+              <span className="rounded bg-surface px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-ink-secondary border border-border/60">
+                {loadedSourcesCount ?? 0}/{totalSourcesCount}
+              </span>
+            )}
+          </button>
+        )}
       </div>
     </div>
   );

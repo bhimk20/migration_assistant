@@ -225,6 +225,7 @@ export function PricingDashboard({
           <AssumptionsWarnings
             assumptions={activeResult.assumptions}
             warnings={activeResult.warnings}
+            currency={activeResult.currency}
           />
         </>
       )}

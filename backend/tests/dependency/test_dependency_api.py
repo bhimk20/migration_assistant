@@ -177,3 +177,144 @@ def test_phase8_bom_and_spec_endpoints(client: TestClient):
     validated = ArchitectureSpec.model_validate(spec_resp.json())
     assert len(validated.components) == 4
     assert client.get("/dependency/applications/APM9999999/bom/spec").status_code == 404
+
+
+def test_sources_list_upload_reject_replace_delete_and_ingest(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    import io
+
+    from openpyxl import Workbook
+
+    from scripts.generate_sample_excels import generate_all
+
+    upload_dir = tmp_path / "raw_uploads"
+    upload_dir.mkdir()
+    staging_dir = tmp_path / "staging"
+    generate_all(staging_dir)
+
+    monkeypatch.setenv("DEPENDENCY_DATA_DIR", str(upload_dir))
+    monkeypatch.setenv("DEPENDENCY_DB_PATH", str(tmp_path / "dep.sqlite"))
+    api_client = TestClient(app)
+
+    # 1. Empty data dir still returns all 6 schemas and empty files list
+    initial = api_client.get("/dependency/sources")
+    assert initial.status_code == 200
+    body = initial.json()
+    assert [s["source"] for s in body["schemas"]] == [
+        "cmdb",
+        "baas",
+        "axonius",
+        "rvtools",
+        "arm",
+        "visual_group",
+    ]
+    assert body["files"] == []
+
+    # 2. Invalid filenames or extensions return HTTP 400
+    assert api_client.post("/dependency/sources/upload?filename=", content=b"x").status_code == 400
+    assert (
+        api_client.post("/dependency/sources/upload?filename=notes.txt", content=b"x").status_code
+        == 400
+    )
+
+    # 3. Non-fitting Excel file is rejected (HTTP 200, accepted=False) with missing columns and not saved
+    bad_wb = Workbook()
+    bad_ws = bad_wb.active
+    bad_ws.title = "Sheet1"
+    bad_ws.append(["name", "fqdn"])
+    bad_ws.append(["srv01", "srv01.example.internal"])
+    bad_buf = io.BytesIO()
+    bad_wb.save(bad_buf)
+
+    bad_resp = api_client.post(
+        "/dependency/sources/upload?filename=random.xlsx", content=bad_buf.getvalue()
+    )
+    assert bad_resp.status_code == 200
+    bad_json = bad_resp.json()
+    assert bad_json["accepted"] is False
+    assert bad_json["detected_source"] is None
+    assert bad_json["sheet"] == "Sheet1"
+    assert bad_json["closest_source"] == "cmdb"
+    assert bad_json["matched_columns"] == ["name", "fqdn"]
+    assert "ip_address" in bad_json["missing_columns"]
+    assert "CMDB Servers" in bad_json["message"]
+    assert not (upload_dir / "random.xlsx").exists()
+
+    # 4. Upload all 6 Excel files under arbitrary names -> column detection works
+    arbitrary_map = {
+        "sample_cmdb_servers.xlsx": ("arbitrary_01.xlsx", "cmdb"),
+        "sample_baas_relationships.xlsx": ("arbitrary_02.xlsx", "baas"),
+        "sample_axonius_devices.xlsx": ("arbitrary_03.xlsx", "axonius"),
+        "sample_rvtools_vinfo.xlsx": ("arbitrary_04.xlsx", "rvtools"),
+        "sample_arm_applications.xlsx": ("arbitrary_05.xlsx", "arm"),
+        "sample_visual_group.xlsx": ("arbitrary_06.xlsx", "visual_group"),
+    }
+    for src_name, (upload_name, expected_source) in arbitrary_map.items():
+        resp = api_client.post(
+            f"/dependency/sources/upload?filename={upload_name}",
+            content=(staging_dir / src_name).read_bytes(),
+        )
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["accepted"] is True
+        assert data["filename"] == upload_name
+        assert data["detected_source"] == expected_source
+        assert data["missing_columns"] == []
+
+    # 5. Re-uploading a single-source export replaces the older file for that source
+    replace_resp = api_client.post(
+        "/dependency/sources/upload?filename=newer_cmdb.xlsx",
+        content=(staging_dir / "sample_cmdb_servers.xlsx").read_bytes(),
+    )
+    assert replace_resp.status_code == 200
+    assert replace_resp.json()["accepted"] is True
+    assert not (upload_dir / "arbitrary_01.xlsx").exists()
+    assert (upload_dir / "newer_cmdb.xlsx").is_file()
+
+    # 6. Re-uploading an RVTools file (allow_multiple=True) keeps both
+    rv2_resp = api_client.post(
+        "/dependency/sources/upload?filename=vcenter_2.xlsx",
+        content=(staging_dir / "sample_rvtools_vinfo.xlsx").read_bytes(),
+    )
+    assert rv2_resp.status_code == 200
+    assert rv2_resp.json()["accepted"] is True
+    assert (upload_dir / "arbitrary_04.xlsx").is_file()
+    assert (upload_dir / "vcenter_2.xlsx").is_file()
+
+    # 7. GET /dependency/sources lists all 7 files with expected metadata
+    listed = api_client.get("/dependency/sources")
+    assert listed.status_code == 200
+    listed_files = {f["filename"]: f for f in listed.json()["files"]}
+    assert set(listed_files) == {
+        "newer_cmdb.xlsx",
+        "arbitrary_02.xlsx",
+        "arbitrary_03.xlsx",
+        "arbitrary_04.xlsx",
+        "vcenter_2.xlsx",
+        "arbitrary_05.xlsx",
+        "arbitrary_06.xlsx",
+    }
+    assert listed_files["newer_cmdb.xlsx"]["detected_source"] == "cmdb"
+    assert listed_files["newer_cmdb.xlsx"]["matched_columns_count"] == 9
+    assert listed_files["newer_cmdb.xlsx"]["required_columns_count"] == 9
+    assert listed_files["newer_cmdb.xlsx"]["size_bytes"] > 0
+    assert listed_files["newer_cmdb.xlsx"]["modified_at"]
+
+    # 8. DELETE removes vcenter_2.xlsx, returns 404 when missing, 400 on invalid name
+    del_resp = api_client.delete("/dependency/sources/vcenter_2.xlsx")
+    assert del_resp.status_code == 200
+    assert del_resp.json() == {"deleted": "vcenter_2.xlsx"}
+    assert not (upload_dir / "vcenter_2.xlsx").exists()
+    assert api_client.delete("/dependency/sources/vcenter_2.xlsx").status_code == 404
+    assert api_client.delete("/dependency/sources/invalid.txt").status_code == 400
+
+    # 9. POST /dependency/ingest runs cleanly on the uploaded arbitrary-named Excel files
+    ingest_resp = api_client.post("/dependency/ingest")
+    assert ingest_resp.status_code == 200
+    report = ingest_resp.json()
+    assert report["errors"] == []
+    assert report["warnings"] == []
+    assert report["servers"] == 12
+    assert report["reviews"] == 1
+    assert report["records_loaded"] == {"cmdb": 11, "baas": 13, "axonius": 8, "rvtools": 10}

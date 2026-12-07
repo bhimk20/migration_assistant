@@ -3,17 +3,24 @@
 from __future__ import annotations
 
 import json
+import os
+import tempfile
+from datetime import UTC, datetime
+from pathlib import Path
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 
 from app.dependency.bom import build_application_bom, to_architecture_spec
 from app.dependency.classify import get_dependency_matrix
-from app.dependency.config import get_db_path
+from app.dependency.config import SUPPORTED_EXTENSIONS, get_data_dir, get_db_path
 from app.dependency.decompose import get_application_components
 from app.dependency.graph import query_application_graph
 from app.dependency.grouping import export_findings_xlsx, get_application_migration_groups
+from app.dependency.ingest.loaders import scan_data_dir
 from app.dependency.ingest.pipeline import profile_path_for, run_ingest
+from app.dependency.ingest.sources import SOURCE_SCHEMAS, inspect_file_schema
 from app.dependency.models import (
     ApplicationBomResponse,
     ApplicationComponentsResponse,
@@ -26,6 +33,11 @@ from app.dependency.models import (
     InventorySummary,
     MigrationGroupsResponse,
     ReviewItem,
+    SourceDeleteResponse,
+    SourceFileInfo,
+    SourceSchemaInfo,
+    SourcesListResponse,
+    SourceUploadResponse,
 )
 from app.dependency.resolver import resolve
 from app.dependency.shared import get_application_shared
@@ -51,7 +63,149 @@ def _require_found(result: dict | None, apm_id: str) -> dict:
     return result
 
 
-# ----- Phase 1: Ingest & Inventory -----
+def _sanitize_source_filename(filename: str, *, allow_dirs: bool = True) -> str:
+    """Validate and sanitize an uploaded or referenced export filename."""
+    if not filename or "\x00" in filename:
+        raise HTTPException(status_code=400, detail="invalid filename")
+    if not allow_dirs and ("/" in filename or "\\" in filename):
+        raise HTTPException(status_code=400, detail="invalid filename")
+    safe = Path(filename.replace("\\", "/")).name.strip()
+    if not safe or safe in {".", ".."} or safe.startswith("~$"):
+        raise HTTPException(status_code=400, detail="invalid filename")
+    if Path(safe).suffix.lower() not in SUPPORTED_EXTENSIONS:
+        raise HTTPException(
+            status_code=400,
+            detail="unsupported file type; expected .xlsx, .xlsm, or .csv",
+        )
+    return safe
+
+
+def _safe_target_path(data_dir: Path, safe_filename: str) -> Path:
+    resolved_dir = data_dir.resolve()
+    target = (resolved_dir / safe_filename).resolve()
+    if target.parent != resolved_dir:
+        raise HTTPException(status_code=400, detail="invalid filename")
+    return target
+
+
+# ----- Phase 1: Data Sources & Ingest -----
+
+
+@router.get("/sources", response_model=SourcesListResponse)
+def list_sources() -> SourcesListResponse:
+    schemas = [
+        SourceSchemaInfo(
+            source=schema.key,
+            label=schema.label,
+            description=schema.description,
+            required_columns=list(schema.required_columns),
+            allow_multiple=schema.allow_multiple,
+        )
+        for schema in SOURCE_SCHEMAS.values()
+    ]
+
+    data_dir = get_data_dir()
+    found, _, sheet_map = scan_data_dir(data_dir)
+    inspected_files: list[tuple[Path, str, str | None, int, int]] = []
+    for source, paths in found.items():
+        req_count = len(SOURCE_SCHEMAS[source].required_columns)
+        for path in paths:
+            inspected_files.append((path, source, sheet_map.get(path), req_count, req_count))
+
+    files: list[SourceFileInfo] = []
+    for path, detected_source, sheet, matched_count, req_count in sorted(
+        inspected_files, key=lambda item: item[0].name.lower()
+    ):
+        stat = path.stat()
+        files.append(
+            SourceFileInfo(
+                filename=path.name,
+                detected_source=detected_source,
+                sheet=sheet,
+                size_bytes=stat.st_size,
+                matched_columns_count=matched_count,
+                required_columns_count=req_count,
+                modified_at=datetime.fromtimestamp(stat.st_mtime, tz=UTC).isoformat(),
+            )
+        )
+
+    return SourcesListResponse(schemas=schemas, files=files)
+
+
+@router.post("/sources/upload", response_model=SourceUploadResponse)
+async def upload_source(
+    request: Request,
+    filename: str = Query(default=""),
+) -> SourceUploadResponse:
+    safe_filename = _sanitize_source_filename(filename, allow_dirs=True)
+    data_dir = get_data_dir()
+    data_dir.mkdir(parents=True, exist_ok=True)
+    target_path = _safe_target_path(data_dir, safe_filename)
+
+    with tempfile.TemporaryDirectory(dir=data_dir, prefix=".upload_") as tmp_dir:
+        tmp_path = Path(tmp_dir) / safe_filename
+        total_bytes = 0
+        with tmp_path.open("wb") as handle:
+            async for chunk in request.stream():
+                if chunk:
+                    total_bytes += len(chunk)
+                    handle.write(chunk)
+
+        if total_bytes == 0:
+            return SourceUploadResponse(
+                accepted=False,
+                filename=safe_filename,
+                detected_source=None,
+                sheet=None,
+                closest_source=None,
+                matched_columns=[],
+                missing_columns=[],
+                message="Uploaded file is empty.",
+            )
+
+        inspection = await run_in_threadpool(inspect_file_schema, tmp_path)
+        if not inspection.accepted or inspection.detected_source is None:
+            return SourceUploadResponse(
+                accepted=False,
+                filename=safe_filename,
+                detected_source=None,
+                sheet=inspection.sheet,
+                closest_source=inspection.closest_source,
+                matched_columns=inspection.matched_columns,
+                missing_columns=inspection.missing_columns,
+                message=inspection.message,
+            )
+
+        schema = SOURCE_SCHEMAS[inspection.detected_source]
+        if not schema.allow_multiple:
+            existing_found, _, _ = await run_in_threadpool(scan_data_dir, data_dir)
+            for existing_path in existing_found.get(schema.key, []):
+                if existing_path.resolve() != target_path:
+                    existing_path.unlink(missing_ok=True)
+
+        os.replace(tmp_path, target_path)
+
+    return SourceUploadResponse(
+        accepted=True,
+        filename=safe_filename,
+        detected_source=inspection.detected_source,
+        sheet=inspection.sheet,
+        closest_source=inspection.closest_source,
+        matched_columns=inspection.matched_columns,
+        missing_columns=[],
+        message=inspection.message,
+    )
+
+
+@router.delete("/sources/{filename}", response_model=SourceDeleteResponse)
+def delete_source(filename: str) -> SourceDeleteResponse:
+    safe_filename = _sanitize_source_filename(filename, allow_dirs=False)
+    data_dir = get_data_dir()
+    target_path = _safe_target_path(data_dir, safe_filename)
+    if not target_path.is_file():
+        raise HTTPException(status_code=404, detail=f"source file {safe_filename!r} not found")
+    target_path.unlink()
+    return SourceDeleteResponse(deleted=safe_filename)
 
 
 @router.post("/ingest", response_model=IngestReport)

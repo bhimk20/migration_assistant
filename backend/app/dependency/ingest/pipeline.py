@@ -12,20 +12,23 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from openpyxl.utils.exceptions import InvalidFileException
+
 from app.dependency.classify import classify_dependencies
 from app.dependency.config import get_data_dir, get_db_path
 from app.dependency.decompose import decompose_applications
 from app.dependency.grouping import generate_migration_groups
 from app.dependency.ingest.loaders import (
-    discover_files,
     load_arm,
     load_baas_relationships,
     load_rvtools,
     load_server_records,
     load_visual_group,
+    scan_data_dir,
 )
 from app.dependency.ingest.matching import resolve_identities
 from app.dependency.ingest.profile import profile_all
+from app.dependency.ingest.sources import map_row_to_record
 from app.dependency.models import IngestReport
 from app.dependency.records import MatchedServer, MatchReview, ServerRecord
 from app.dependency.resolver import ingest_relationships
@@ -33,7 +36,7 @@ from app.dependency.shared import detect_shared_infrastructure
 from app.dependency.store import Store
 
 # Errors from reading or parsing one export; the run records them and continues.
-_FILE_ERRORS = (ValueError, OSError, zipfile.BadZipFile)
+_FILE_ERRORS = (ValueError, OSError, zipfile.BadZipFile, InvalidFileException)
 
 # Server sources in identity-precedence order; each maps to one loader.
 _SERVER_SOURCES = ("cmdb", "baas", "axonius", "rvtools")
@@ -44,17 +47,39 @@ def profile_path_for(db_path: Path) -> Path:
     return db_path.with_name(f"{db_path.stem}.profile.json")
 
 
-def _load_servers(files: dict[str, list[Path]], report: IngestReport) -> list[ServerRecord]:
+def _load_servers(
+    files: dict[str, list[Path]],
+    report: IngestReport,
+    *,
+    baas_rows: list[dict[str, Any]] | None = None,
+    baas_failed: bool = False,
+) -> list[ServerRecord]:
     records: list[ServerRecord] = []
     for source in _SERVER_SOURCES:
         paths = files.get(source, [])
         if not paths:
             report.warnings.append(f"{source}: no source file found; skipped")
             continue
+        if source == "baas" and baas_failed:
+            continue
         loaded: list[ServerRecord] = []
         try:
             if source == "rvtools":
                 loaded = load_rvtools(paths)
+            elif source == "baas" and baas_rows is not None:
+                if baas_rows:
+                    loaded = [
+                        map_row_to_record(
+                            "baas",
+                            row,
+                            str(row["source_file"]),
+                            int(row["source_row"]),
+                        )
+                        for row in baas_rows
+                    ]
+                else:
+                    for path in paths:
+                        loaded.extend(load_server_records("baas", path))
             else:
                 for path in paths:
                     loaded.extend(load_server_records(source, path))
@@ -82,7 +107,12 @@ def _first_file_rows(
     return rows
 
 
-def _applications(files: dict[str, list[Path]], report: IngestReport) -> list[dict[str, Any]]:
+def _applications(
+    files: dict[str, list[Path]],
+    report: IngestReport,
+    *,
+    baas_rows: list[dict[str, Any]] | None = None,
+) -> list[dict[str, Any]]:
     """Applications from ARM (preferred); BA-AS rows fill in when ARM is absent."""
     apps: dict[str, dict[str, Any]] = {}
 
@@ -110,7 +140,12 @@ def _applications(files: dict[str, list[Path]], report: IngestReport) -> list[di
 
     if not arm_rows:
         report.warnings.append("arm: no applications loaded; using BA-AS application columns")
-        for row in _first_file_rows(files, "baas", load_baas_relationships, report):
+        source_baas = (
+            baas_rows
+            if baas_rows is not None
+            else _first_file_rows(files, "baas", load_baas_relationships, report)
+        )
+        for row in source_baas:
             app_id = str(row.get("u_business_application_1.number", "")).strip()
             name = str(row.get("u_business_application_1", "")).strip()
             if not app_id or not name or app_id in apps:
@@ -143,9 +178,19 @@ def _applications(files: dict[str, list[Path]], report: IngestReport) -> list[di
     return list(apps.values())
 
 
-def _services(files: dict[str, list[Path]], report: IngestReport) -> list[dict[str, Any]]:
+def _services(
+    files: dict[str, list[Path]],
+    report: IngestReport,
+    *,
+    baas_rows: list[dict[str, Any]] | None = None,
+) -> list[dict[str, Any]]:
     services: dict[str, dict[str, Any]] = {}
-    for row in _first_file_rows(files, "baas", load_baas_relationships, report):
+    source_baas = (
+        baas_rows
+        if baas_rows is not None
+        else _first_file_rows(files, "baas", load_baas_relationships, report)
+    )
+    for row in source_baas:
         service_id = str(row.get("u_service_1.number", "")).strip()
         name = str(row.get("u_service_1", "")).strip()
         if not service_id or not name or service_id in services:
@@ -195,13 +240,22 @@ def run_ingest(
     db = Path(db_path) if db_path is not None else get_db_path()
     report = IngestReport()
 
-    files = discover_files(data)
+    files, rejected, sheet_map = scan_data_dir(data)
     report.files_found = {source: len(paths) for source, paths in files.items()}
+    for path, inspection in rejected:
+        if inspection.closest_source and inspection.missing_columns:
+            report.errors.append(
+                f"{inspection.closest_source}: {path.name}: "
+                f"missing required column(s): {', '.join(inspection.missing_columns)}"
+            )
+        else:
+            report.errors.append(f"{path.name}: {inspection.message}")
+
     if not any(files.values()):
         report.warnings.append(f"no source files found in {data}")
 
     try:
-        profile = profile_all(data)
+        profile = profile_all(data, files=files, sheet_map=sheet_map)
     except _FILE_ERRORS as exc:
         report.errors.append(f"profile: {exc}")
     else:
@@ -209,11 +263,15 @@ def run_ingest(
         profile_path.parent.mkdir(parents=True, exist_ok=True)
         profile_path.write_text(json.dumps(profile, indent=2), encoding="utf-8")
 
-    records = _load_servers(files, report)
+    err_count_before_baas = len(report.errors)
+    baas_rows = _first_file_rows(files, "baas", load_baas_relationships, report)
+    baas_failed = len(report.errors) > err_count_before_baas
+
+    records = _load_servers(files, report, baas_rows=baas_rows, baas_failed=baas_failed)
     servers, match_reviews = resolve_identities(records)
     reviews = match_reviews + _merged_ip_conflicts(servers)
-    applications = _applications(files, report)
-    services = _services(files, report)
+    applications = _applications(files, report, baas_rows=baas_rows)
+    services = _services(files, report, baas_rows=baas_rows)
 
     store = Store(db)
     store.reset()
@@ -222,7 +280,6 @@ def run_ingest(
     store.insert_applications(applications)
     store.insert_services(services)
 
-    baas_rows = _first_file_rows(files, "baas", load_baas_relationships, report)
     visual_rows = _first_file_rows(files, "visual_group", load_visual_group, report)
     ingest_relationships(store, baas_rows, visual_rows)
     detect_shared_infrastructure(store)

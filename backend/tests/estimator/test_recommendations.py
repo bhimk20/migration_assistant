@@ -77,7 +77,7 @@ def test_sample_recommendation_has_sane_structure(client: TestClient, path: Path
     assert result["provider"] == "azure"
     assert result["supported"] is True
     assert result["region"]
-    assert result["currency"] == "USD"
+    assert result["currency"] == "CAD"
 
     spec_ids = {c["id"] for c in spec["components"]}
     component_ids = {c["component_id"] for c in result["components"]}

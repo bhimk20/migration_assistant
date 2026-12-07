@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/shared/api/http";
 import * as dependencyApi from "../api";
@@ -32,6 +32,9 @@ vi.mock("../api", () => ({
   downloadFindingsXlsx: vi.fn(),
   fetchApplicationBom: vi.fn(),
   fetchApplicationBomSpec: vi.fn(),
+  fetchDependencySources: vi.fn(),
+  uploadDependencySource: vi.fn(),
+  deleteDependencySource: vi.fn(),
 }));
 
 vi.mock("@xyflow/react", () => ({
@@ -370,11 +373,37 @@ function setupPilotApiMocks() {
   vi.mocked(dependencyApi.fetchApplicationComponents).mockResolvedValue(PILOT_COMPONENTS);
   vi.mocked(dependencyApi.fetchMigrationGroups).mockResolvedValue(PILOT_GROUPS);
   vi.mocked(dependencyApi.fetchApplicationBom).mockResolvedValue(PILOT_BOM);
+  vi.mocked(dependencyApi.fetchDependencySources).mockResolvedValue({
+    schemas: [
+      {
+        source: "cmdb",
+        label: "CMDB Server Inventory",
+        description: "Primary CMDB server CI export",
+        required_columns: ["hostname", "environment"],
+        allow_multiple: false,
+      },
+    ],
+    files: [
+      {
+        filename: "cmdb.xlsx",
+        detected_source: "cmdb",
+        sheet: "Servers",
+        size_bytes: 4096,
+        matched_columns_count: 2,
+        required_columns_count: 2,
+        modified_at: "2026-12-07T12:00:00Z",
+      },
+    ],
+  });
 }
 
 describe("DependencyWorkspace", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(dependencyApi.fetchDependencySources).mockResolvedValue({
+      schemas: [],
+      files: [],
+    });
     useDependencyStore.setState({
       selectedAppId: null,
       activeTab: "overview",
@@ -417,7 +446,7 @@ describe("DependencyWorkspace", () => {
     });
   });
 
-  it("renders pilot APM0000001 overview with 4 operational servers and 2 retired servers kept separately", async () => {
+  it("renders pilot APM0000001 overview with 4 operational servers, Evidence column, and no Retired sections", async () => {
     setupPilotApiMocks();
     renderWorkspace();
 
@@ -426,21 +455,20 @@ describe("DependencyWorkspace", () => {
     expect(screen.getByText("dbsrv01")).toBeInTheDocument();
     expect(screen.getByText("dbsrv02")).toBeInTheDocument();
 
-    // Retired servers are collapsed and kept separate from current operational servers
+    // Operational servers table renders Evidence reference column instead of Match
+    expect(screen.getByText("cmdb#101")).toBeInTheDocument();
+    expect(screen.queryByText("fqdn (high)")).not.toBeInTheDocument();
+
+    // Retired History KPI and collapsible section are removed from Overview
+    expect(screen.queryByText("Retired History")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Retired \/ Decommissioned History/i),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText("appsrv00-retired")).not.toBeInTheDocument();
     expect(screen.queryByText("dbsrv00-retired")).not.toBeInTheDocument();
-
-    const retiredToggle = screen.getByRole("button", {
-      name: /Retired \/ Decommissioned History \(2\)/i,
-    });
-    expect(retiredToggle).toBeInTheDocument();
-
-    fireEvent.click(retiredToggle);
-    expect(screen.getByText("appsrv00-retired")).toBeInTheDocument();
-    expect(screen.getByText("dbsrv00-retired")).toBeInTheDocument();
   });
 
-  it("switches to Dependency Matrix and renders Confirmed, Potential, and Unknown sections separately", async () => {
+  it("switches to Dependency Matrix and renders Confirmed and Potential sections without Unknown", async () => {
     setupPilotApiMocks();
     renderWorkspace();
 
@@ -453,9 +481,13 @@ describe("DependencyWorkspace", () => {
       screen.getByText("No confirmed ServiceNow dependencies recorded."),
     ).toBeInTheDocument();
     expect(screen.getByText("Potential Dependencies")).toBeInTheDocument();
-    expect(screen.getByText("Unknown / Missing Evidence")).toBeInTheDocument();
-    expect(screen.getByText("SolarWinds Monitoring")).toBeInTheDocument();
-    expect(screen.getByText("MONITORING_FEED")).toBeInTheDocument();
+    expect(screen.getByText("SHARED_INFRASTRUCTURE")).toBeInTheDocument();
+
+    // Unknown / Missing Evidence section is omitted
+    expect(
+      screen.queryByText("Unknown / Missing Evidence"),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("SolarWinds Monitoring")).not.toBeInTheDocument();
   });
 
   it("switches to Shared Infra and renders validation note and SHARED_INFRASTRUCTURE peer path", async () => {
@@ -492,15 +524,53 @@ describe("DependencyWorkspace", () => {
     expect(screen.getAllByText("candidate").length).toBeGreaterThanOrEqual(1);
   });
 
-  it("switches to Migration Groups and renders proposed badge and rule_id", async () => {
+  it("hides Migration Plan tab button while keeping MigrationGroupsPanel intact", async () => {
     setupPilotApiMocks();
     renderWorkspace();
 
     await screen.findByText("appsrv01");
-    fireEvent.click(screen.getByRole("button", { name: "Migration Plan" }));
+    expect(
+      screen.queryByRole("button", { name: "Migration Plan" }),
+    ).not.toBeInTheDocument();
+
+    // Underlying MigrationGroupsPanel remains functional when groups tab is active
+    act(() => {
+      useDependencyStore.getState().setActiveTab("groups");
+    });
 
     expect(await screen.findByText("RULE-MG-01")).toBeInTheDocument();
     expect(screen.getAllByText("proposed").length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("renders full-width tab container and toggles the right Excel Data Sources sidebar", async () => {
+    setupPilotApiMocks();
+    renderWorkspace();
+
+    await screen.findByText("appsrv01");
+
+    // Full width layout (no max-w-6xl mx-auto cap)
+    expect(document.querySelector(".max-w-6xl")).not.toBeInTheDocument();
+
+    // Right Excel Data Sources sidebar is open by default
+    expect(
+      screen.getByRole("complementary", { name: "Excel Data Sources" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("CMDB Server Inventory")).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Collapse data sources sidebar" }),
+    );
+    expect(
+      screen.queryByRole("complementary", { name: "Excel Data Sources" }),
+    ).not.toBeInTheDocument();
+
+    const headerToggle = screen.getByRole("button", { name: /Data Sources/i });
+    expect(headerToggle).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(headerToggle);
+
+    expect(
+      screen.getByRole("complementary", { name: "Excel Data Sources" }),
+    ).toBeInTheDocument();
   });
 
   it("switches to Cost BOM, renders dedicated vs 1/N shared_allocation, shows Unresolved for null sizing, and opens in Cost Estimator", async () => {

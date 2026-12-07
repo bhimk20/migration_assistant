@@ -248,7 +248,10 @@ export default function App() {
                 aria-selected={workspaceMode === "dependency"}
                 aria-label="1. Dependency Analysis"
                 title="1. Dependency Analysis"
-                onClick={() => setWorkspaceMode("dependency")}
+                onClick={() => {
+                  setWorkspaceMode("dependency");
+                  setNavCollapsed(true);
+                }}
                 className={`w-full h-9 rounded text-xs font-medium flex items-center transition-colors ${
                   navCollapsed ? "justify-center px-0" : "px-2.5 gap-2.5"
                 } ${
@@ -269,7 +272,10 @@ export default function App() {
                 aria-selected={workspaceMode === "estimator"}
                 aria-label="2. Migration & Cost"
                 title="2. Migration & Cost"
-                onClick={() => setWorkspaceMode("estimator")}
+                onClick={() => {
+                  setWorkspaceMode("estimator");
+                  setNavCollapsed(true);
+                }}
                 className={`w-full h-9 rounded text-xs font-medium flex items-center transition-colors ${
                   navCollapsed ? "justify-center px-0" : "px-2.5 gap-2.5"
                 } ${

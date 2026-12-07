@@ -133,3 +133,44 @@ class ApplicationBomResponse(BaseModel):
     accepted_migration_groups: list[dict[str, Any]] = Field(default_factory=list)
     unresolved_sizing: list[dict[str, Any]] = Field(default_factory=list)
     sizing_precedence: list[str] = Field(default_factory=list)
+
+
+# ----- Data sources & upload management -----
+
+
+class SourceSchemaInfo(BaseModel):
+    source: str
+    label: str
+    description: str
+    required_columns: list[str]
+    allow_multiple: bool
+
+
+class SourceFileInfo(BaseModel):
+    filename: str
+    detected_source: str
+    sheet: str | None = None
+    size_bytes: int
+    matched_columns_count: int
+    required_columns_count: int
+    modified_at: str
+
+
+class SourcesListResponse(BaseModel):
+    schemas: list[SourceSchemaInfo]
+    files: list[SourceFileInfo]
+
+
+class SourceUploadResponse(BaseModel):
+    accepted: bool
+    filename: str
+    detected_source: str | None = None
+    sheet: str | None = None
+    closest_source: str | None = None
+    matched_columns: list[str] = Field(default_factory=list)
+    missing_columns: list[str] = Field(default_factory=list)
+    message: str
+
+
+class SourceDeleteResponse(BaseModel):
+    deleted: str

@@ -2,13 +2,21 @@
 
 from __future__ import annotations
 
+import io
 import re
+import zipfile
 from pathlib import Path
 
 import pytest
+from openpyxl import Workbook
 
 from app.dependency.ingest.loaders import read_table
-from app.dependency.ingest.sources import MissingColumnsError, map_row_to_record
+from app.dependency.ingest.sources import (
+    SOURCE_SCHEMAS,
+    MissingColumnsError,
+    inspect_file_schema,
+    map_row_to_record,
+)
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CMDB = FIXTURES / "cmdb_ci_server.csv"
@@ -122,3 +130,139 @@ def test_missing_required_column_raises_with_name():
 def test_unknown_source_rejected():
     with pytest.raises(ValueError, match="visual_group"):
         map_row_to_record("visual_group", {}, "f.csv", 1)
+
+
+def _write_xlsx_headers(
+    path: Path,
+    sheets: list[tuple[str, list[str], list[list[object]]]],
+    *,
+    corrupt_dimension: bool = False,
+) -> Path:
+    wb = Workbook()
+    first_sheet_name, first_headers, first_rows = sheets[0]
+    ws = wb.active
+    ws.title = first_sheet_name
+    ws.append(first_headers)
+    for r in first_rows:
+        ws.append(r)
+    for sheet_name, headers, rows in sheets[1:]:
+        extra_ws = wb.create_sheet(title=sheet_name)
+        extra_ws.append(headers)
+        for r in rows:
+            extra_ws.append(r)
+    buf = io.BytesIO()
+    wb.save(buf)
+    data = buf.getvalue()
+    if corrupt_dimension:
+        raw = io.BytesIO()
+        with zipfile.ZipFile(io.BytesIO(data)) as src, zipfile.ZipFile(raw, "w") as dst:
+            for info in src.infolist():
+                payload = src.read(info.filename)
+                if info.filename == "xl/worksheets/sheet1.xml":
+                    payload = re.sub(rb'<dimension ref="[^"]+"/>', b'<dimension ref="A1"/>', payload)
+                dst.writestr(info, payload)
+        data = raw.getvalue()
+    path.write_bytes(data)
+    return path
+
+
+def test_source_schemas_cover_all_six_sources():
+    assert set(SOURCE_SCHEMAS) == {"cmdb", "baas", "axonius", "rvtools", "arm", "visual_group"}
+    assert SOURCE_SCHEMAS["rvtools"].allow_multiple is True
+    assert SOURCE_SCHEMAS["rvtools"].preferred_sheet == "vInfo"
+    for key, schema in SOURCE_SCHEMAS.items():
+        assert schema.label
+        assert schema.description
+        assert len(schema.required_columns) >= 5
+        if key != "rvtools":
+            assert schema.allow_multiple is False
+
+
+@pytest.mark.parametrize(
+    ("source", "arbitrary_name", "sheet_name"),
+    [
+        ("cmdb", "totally_random_101.xlsx", "Export"),
+        ("baas", "unrelated_name_202.xlsx", "Data"),
+        ("axonius", "device_dump_303.xlsx", "Sheet1"),
+        ("rvtools", "vcenter_snapshot_404.xlsx", "vInfo"),
+        ("arm", "portfolio_505.xlsx", "Apps"),
+        ("visual_group", "diagram_606.xlsx", "Sheet1"),
+    ],
+)
+def test_inspect_file_schema_detects_by_columns_ignoring_filename(
+    tmp_path: Path, source: str, arbitrary_name: str, sheet_name: str
+):
+    cols = list(SOURCE_SCHEMAS[source].required_columns)
+    # Also include shared Number/Name on visual_group and extra columns to verify disambiguation.
+    if source == "visual_group":
+        cols = cols + ["Number", "Business Criticality"]
+    path = _write_xlsx_headers(tmp_path / arbitrary_name, [(sheet_name, cols, [])])
+
+    res = inspect_file_schema(path)
+    assert res.accepted is True
+    assert res.detected_source == source
+    assert res.sheet == sheet_name
+    assert res.missing_columns == []
+    assert res.closest_source == source
+    assert set(res.matched_columns) == set(SOURCE_SCHEMAS[source].required_columns)
+
+
+def test_inspect_file_schema_prefers_vinfo_in_multisheet_workbook(tmp_path: Path):
+    rv_cols = list(SOURCE_SCHEMAS["rvtools"].required_columns)
+    path = _write_xlsx_headers(
+        tmp_path / "arbitrary_multisheet.xlsx",
+        [
+            ("Summary", ["HostCount", "ClusterCount"], [[10, 2]]),
+            ("vInfo", rv_cols, []),
+        ],
+    )
+    res = inspect_file_schema(path)
+    assert res.accepted is True
+    assert res.detected_source == "rvtools"
+    assert res.sheet == "vInfo"
+
+
+def test_inspect_file_schema_handles_broken_dimension_metadata(tmp_path: Path):
+    cmdb_cols = list(SOURCE_SCHEMAS["cmdb"].required_columns)
+    path = _write_xlsx_headers(
+        tmp_path / "broken_dim.xlsx",
+        [("Sheet1", cmdb_cols, [])],
+        corrupt_dimension=True,
+    )
+    res = inspect_file_schema(path)
+    assert res.accepted is True
+    assert res.detected_source == "cmdb"
+
+
+def test_inspect_file_schema_rejects_partial_and_reports_missing_columns(tmp_path: Path):
+    path = _write_xlsx_headers(
+        tmp_path / "cmdb_ci_server.xlsx",  # filename looks like cmdb, but headers are incomplete
+        [("Sheet1", ["name", "fqdn", "custom_note"], [])],
+    )
+    res = inspect_file_schema(path)
+    assert res.accepted is False
+    assert res.detected_source is None
+    assert res.sheet == "Sheet1"
+    assert res.closest_source == "cmdb"
+    assert res.matched_columns == ["name", "fqdn"]
+    assert "ip_address" in res.missing_columns
+    assert "serial_number" in res.missing_columns
+    assert "CMDB Servers" in res.message
+
+
+def test_inspect_file_schema_rejects_unrelated_and_corrupt_files(tmp_path: Path):
+    unrelated = _write_xlsx_headers(
+        tmp_path / "budget.xlsx", [("Sheet1", ["Invoice", "Amount"], [])]
+    )
+    res1 = inspect_file_schema(unrelated)
+    assert res1.accepted is False
+    assert res1.detected_source is None
+    assert res1.closest_source is None
+    assert res1.matched_columns == []
+
+    corrupt = tmp_path / "corrupt.xlsx"
+    corrupt.write_bytes(b"not a zip archive")
+    res2 = inspect_file_schema(corrupt)
+    assert res2.accepted is False
+    assert res2.detected_source is None
+    assert res2.closest_source is None

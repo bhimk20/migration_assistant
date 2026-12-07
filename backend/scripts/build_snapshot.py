@@ -26,7 +26,7 @@ def main() -> int:
         spec = ArchitectureSpec.model_validate(json.loads(path.read_text()))
         result = recommend(spec, provider)
         unpriced += result.unpriced_count
-        print(f"{path.stem}: {result.total_monthly_cost} USD, unpriced {result.unpriced_count}")
+        print(f"{path.stem}: {result.total_monthly_cost} {result.currency}, unpriced {result.unpriced_count}")
     return 1 if unpriced else 0
 
 

@@ -37,12 +37,12 @@ export function ApplicationOverview({
 
   if (!data) return null;
 
-  const { services, servers_current, servers_retired, unresolved } = data;
+  const { services, servers_current, unresolved } = data;
 
   return (
     <div className="space-y-6">
       {/* Compact KPI strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="rounded border border-border bg-surface px-4 py-3">
           <div className="text-[11px] font-medium text-ink-muted">Business Services</div>
           <div className="text-xl font-semibold text-ink tabular-nums mt-0.5">
@@ -53,12 +53,6 @@ export function ApplicationOverview({
           <div className="text-[11px] font-medium text-ink-muted">Operational Servers</div>
           <div className="text-xl font-semibold text-emerald-save tabular-nums mt-0.5">
             {servers_current.length}
-          </div>
-        </div>
-        <div className="rounded border border-border bg-surface px-4 py-3">
-          <div className="text-[11px] font-medium text-ink-muted">Retired History</div>
-          <div className="text-xl font-semibold text-ink-secondary tabular-nums mt-0.5">
-            {servers_retired.length}
           </div>
         </div>
         <div className="rounded border border-border bg-surface px-4 py-3">
@@ -169,7 +163,7 @@ export function ApplicationOverview({
                   <th className="px-4 py-2 text-right">vCPU</th>
                   <th className="px-4 py-2 text-right">RAM (GB)</th>
                   <th className="px-4 py-2 text-right">Disk (GB)</th>
-                  <th className="px-4 py-2">Match</th>
+                  <th className="px-4 py-2">Evidence</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60">
@@ -196,45 +190,6 @@ export function ApplicationOverview({
                     <td className="px-4 py-2.5 text-right font-mono tabular-nums text-ink">
                       {srv.disk_gb ?? "—"}
                     </td>
-                    <td className="px-4 py-2.5 text-[11px] text-ink-muted">
-                      {srv.match_method} ({srv.confidence})
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </CollapsibleSection>
-
-      {/* Retired / Decommissioned History (collapsed by default) */}
-      <CollapsibleSection
-        variant="card"
-        title={`Retired / Decommissioned History (${servers_retired.length})`}
-        subtitle="Excluded from current inventory and BOM"
-        defaultOpen={false}
-      >
-        <div className="overflow-x-auto">
-          {servers_retired.length === 0 ? (
-            <p className="px-4 py-4 text-xs text-ink-muted">No retired servers recorded.</p>
-          ) : (
-            <table className="w-full text-left text-xs">
-              <thead className="bg-canvas text-[11px] font-medium text-ink-muted border-b border-border">
-                <tr>
-                  <th className="px-4 py-2">Hostname</th>
-                  <th className="px-4 py-2">Status</th>
-                  <th className="px-4 py-2">IP Address</th>
-                  <th className="px-4 py-2">Operating System</th>
-                  <th className="px-4 py-2">Evidence</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/60 text-ink-secondary">
-                {servers_retired.map((srv) => (
-                  <tr key={srv.resource_id}>
-                    <td className="px-4 py-2.5 font-mono">{srv.hostname}</td>
-                    <td className="px-4 py-2.5">{srv.status}</td>
-                    <td className="px-4 py-2.5 font-mono">{srv.ip_address ?? "—"}</td>
-                    <td className="px-4 py-2.5">{srv.os || "—"}</td>
                     <td className="px-4 py-2.5 font-mono text-[11px] text-ink-muted">
                       {srv.evidence_reference ?? "—"}
                     </td>
@@ -242,8 +197,8 @@ export function ApplicationOverview({
                 ))}
               </tbody>
             </table>
-          )}
-        </div>
+          </div>
+        )}
       </CollapsibleSection>
     </div>
   );

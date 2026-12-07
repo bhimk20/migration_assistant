@@ -109,7 +109,16 @@ def test_sends_api_version_and_filter_params(tmp_path):
     assert url.host == "prices.azure.com"
     assert url.path == "/api/retail/prices"
     assert url.params.get("api-version") == API_VERSION == "2023-01-01-preview"
+    assert url.params.get("currencyCode") == "CAD"
     assert url.params.get("$filter") == FILTER
+
+
+def test_custom_currency_code_sent_on_live_query(tmp_path):
+    h = Harness(tmp_path, lambda r: page([ROW_A]))
+    client = AzurePriceClient(http=h.client._http, cache=h.cache, sleep=h.sleeps.append, currency_code="USD")
+    client.query(FILTER)
+
+    assert h.seen[0].url.params.get("currencyCode") == "USD"
 
 
 @pytest.mark.parametrize("status", [429, 500, 503])

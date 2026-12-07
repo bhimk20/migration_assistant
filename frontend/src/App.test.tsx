@@ -23,6 +23,9 @@ vi.mock("@/features/dependency/api", () => ({
   downloadFindingsXlsx: vi.fn(),
   fetchApplicationBom: vi.fn(),
   fetchApplicationBomSpec: vi.fn(),
+  fetchDependencySources: vi.fn(),
+  uploadDependencySource: vi.fn(),
+  deleteDependencySource: vi.fn(),
 }));
 
 vi.mock("@/features/estimator/api", () => ({
@@ -89,6 +92,10 @@ describe("App shell navigation and collapsible sidebars", () => {
     const err409 = new ApiError(409, "Inventory not ingested");
     vi.mocked(dependencyApi.fetchInventorySummary).mockRejectedValue(err409);
     vi.mocked(dependencyApi.fetchApplications).mockRejectedValue(err409);
+    vi.mocked(dependencyApi.fetchDependencySources).mockResolvedValue({
+      schemas: [],
+      files: [],
+    });
     vi.mocked(estimatorApi.fetchSamples).mockResolvedValue([]);
   });
 

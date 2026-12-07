@@ -130,3 +130,39 @@ def test_missing_required_columns_reported_as_error(tmp_path: Path):
     # the run continues with the sources that did load
     assert report.records_loaded == {"rvtools": 7}
     assert report.servers == 7
+
+
+def test_ingest_pure_sample_excels_with_arbitrary_filenames(tmp_path: Path, monkeypatch):
+    from app.dependency.ingest import loaders
+    from scripts.generate_sample_excels import generate_all
+
+    raw = tmp_path / "raw"
+    generate_all(raw)
+
+    # Verify baas is loaded at most once during run_ingest (excluding profile_all).
+    baas_calls = 0
+    original_loader = loaders.load_baas_relationships
+
+    def counting_baas(path):
+        nonlocal baas_calls
+        baas_calls += 1
+        return original_loader(path)
+
+    monkeypatch.setattr("app.dependency.ingest.pipeline.load_baas_relationships", counting_baas)
+
+    db = tmp_path / "dep.sqlite"
+    report = run_ingest(data_dir=raw, db_path=db)
+    assert report.errors == []
+    assert report.warnings == []
+    assert report.files_found == {
+        "cmdb": 1,
+        "baas": 1,
+        "axonius": 1,
+        "rvtools": 1,
+        "arm": 1,
+        "visual_group": 1,
+    }
+    assert report.records_loaded == {"cmdb": 11, "baas": 13, "axonius": 8, "rvtools": 10}
+    assert report.servers == 12
+    assert report.reviews == 1
+    assert baas_calls == 1

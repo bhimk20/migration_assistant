@@ -21,7 +21,7 @@ function buildSampleResponse(): RecommendationResponse {
         provider: "azure",
         supported: true,
         message: null,
-        currency: "USD",
+        currency: "CAD",
         region: "eastus",
         total_monthly_cost: 246.0,
         unpriced_count: 1,
@@ -93,14 +93,14 @@ function buildSampleResponse(): RecommendationResponse {
             monthly_cost_after: 123.0,
           },
         ],
-        assumptions: ["Prices reflect East US USD retail list rates."],
+        assumptions: ["Prices reflect East US CAD retail list rates."],
         warnings: ["1 component could not be fully priced."],
       },
       {
         provider: "aws",
         supported: false,
         message: "AWS pricing integration is scheduled for a future release.",
-        currency: "USD",
+        currency: "CAD",
         region: "us-east-1",
         total_monthly_cost: 0,
         unpriced_count: 0,
@@ -137,6 +137,7 @@ describe("PricingDashboard", () => {
       .closest("tr") as HTMLElement;
 
     expect(within(customCdnRow).getByText("Unpriced")).toBeInTheDocument();
+    expect(within(customCdnRow).queryByText("CA$0.00")).not.toBeInTheDocument();
     expect(within(customCdnRow).queryByText("$0.00")).not.toBeInTheDocument();
 
     // Expand the unpriced component row and verify meter-level unpriced badges
@@ -150,6 +151,7 @@ describe("PricingDashboard", () => {
       .getByText("Outbound Data Transfer")
       .closest("tr") as HTMLElement;
     expect(within(meterRow).getAllByText("Unpriced").length).toBeGreaterThanOrEqual(2);
+    expect(within(meterRow).queryByText("CA$0.00")).not.toBeInTheDocument();
     expect(within(meterRow).queryByText("$0.00")).not.toBeInTheDocument();
   });
 
@@ -205,12 +207,12 @@ describe("PricingDashboard", () => {
       />,
     );
 
-    // Projected cost = 246.00 - 85.40 = 160.60
+    // Projected cost = 246.00 - 85.40 = 160.60 (formatted in CAD)
     expect(screen.getByTestId("kpi-selected-savings")).toHaveTextContent(
-      "-$85.40",
+      "-CA$85.40",
     );
     expect(screen.getByTestId("kpi-projected-cost")).toHaveTextContent(
-      "$160.60",
+      "CA$160.60",
     );
 
     const explorer = screen.getByTestId("savings-explorer");

@@ -309,7 +309,7 @@ export function summarizeComponent(c: Component): string {
 
 export function formatCurrency(
   amount: number | null | undefined,
-  currency = "USD",
+  currency = "CAD",
 ): string {
   if (amount === null || amount === undefined || Number.isNaN(amount)) {
     return "Unpriced";

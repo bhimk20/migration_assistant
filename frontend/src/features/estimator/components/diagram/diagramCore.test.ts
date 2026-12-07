@@ -133,13 +133,14 @@ describe("exportMermaid", () => {
 
     expect(lines[0]).toBe("flowchart TB");
     expect(output).toContain(
-      '  lb_edge["Edge &quot;Gateway&quot; — Load Balancer — Standard_v2 · $185.50/mo"]',
+      '  lb_edge["Edge &quot;Gateway&quot; — Load Balancer — Standard_v2 · CA$185.50/mo"]',
     );
     expect(output).toContain('  api_main["Core API — API Service"]');
     expect(output).toContain(
       '  cache_standby["Isolated Cache — Cache — Unpriced"]',
     );
     expect(output).not.toContain("$0.00");
+    expect(output).not.toContain("CA$0.00");
     expect(output).toContain("  lb_edge --> api_main");
     expect(output).toContain("  api_main --> db_primary");
   });

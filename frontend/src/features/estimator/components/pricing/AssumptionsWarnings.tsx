@@ -4,11 +4,13 @@ import { AlertTriangle, ChevronDown, ChevronRight, Info } from "lucide-react";
 export interface AssumptionsWarningsProps {
   assumptions: string[];
   warnings: string[];
+  currency?: string;
 }
 
 export function AssumptionsWarnings({
   assumptions,
   warnings,
+  currency = "CAD",
 }: AssumptionsWarningsProps) {
   const [isOpen, setIsOpen] = useState(warnings.length > 0);
 
@@ -75,7 +77,7 @@ export function AssumptionsWarnings({
           )}
 
           <p className="border-t border-border pt-3 text-xs text-ink-muted">
-            Disclaimer: Figures shown are USD list-price estimates based on
+            Disclaimer: Figures shown are {currency || "CAD"} list-price estimates based on
             current catalog rates and modeled usage. Verify final quotes against
             the official cloud provider pricing calculator before procurement.
           </p>

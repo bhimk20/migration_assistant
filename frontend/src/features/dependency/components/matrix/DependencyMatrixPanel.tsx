@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
-  HelpCircle,
   ShieldAlert,
 } from "lucide-react";
 import type { DependencyMatrixResponse, DependencyMatrixRow } from "../../types";
@@ -14,7 +13,7 @@ export interface DependencyMatrixPanelProps {
 }
 
 interface MatrixSectionConfig {
-  key: "confirmed" | "potential" | "unknown";
+  key: "confirmed" | "potential";
   title: string;
   description: string;
   badgeClassName: string;
@@ -193,22 +192,6 @@ export function DependencyMatrixPanel({
       emptyMessage:
         "No potential dependencies from shared infrastructure or visual groups.",
       rows: data.potential,
-    },
-    {
-      key: "unknown",
-      title: "Unknown / Missing Evidence",
-      description:
-        "Unresolved or incomplete records. Absence of evidence indicates Unknown, never No dependency.",
-      badgeClassName: "bg-surface-subtle text-ink-secondary",
-      borderAccentClassName: "border-l-4 border-l-ink-muted",
-      icon: (
-        <HelpCircle
-          className="h-4 w-4 text-ink-secondary"
-          aria-hidden="true"
-        />
-      ),
-      emptyMessage: "No unknown or missing-evidence entries.",
-      rows: data.unknown,
     },
   ];
 

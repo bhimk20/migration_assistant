@@ -115,13 +115,13 @@ def test_total_sums_component_costs_and_egress():
 
     assert result.provider == "azure"
     assert result.region == "fake-us-east"
-    assert result.currency == "USD"
+    assert result.currency == "CAD"
     assert result.total_monthly_cost == pytest.approx(735.0)
     assert result.unpriced_count == 0
     assert [c.component_id for c in result.components] == ["web", "api", "egress"]
     assert result.warnings == []
     assert any("730 hours" in a for a in result.assumptions)
-    assert any("USD" in a for a in result.assumptions)
+    assert any("CAD" in a for a in result.assumptions)
     assert any("not additive" in a for a in result.assumptions)
 
 

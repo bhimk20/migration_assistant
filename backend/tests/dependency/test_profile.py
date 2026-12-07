@@ -47,3 +47,32 @@ def test_profile_all_groups_by_source():
     assert len(result["rvtools"]) == 2
     assert len(result["cmdb"]) == 1
     json.dumps(result)
+
+
+def test_streaming_profile_xlsx_matches_expected_metrics(tmp_path: Path):
+    from openpyxl import Workbook
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Data"
+    ws.append(["name", "ip_address", "fqdn", "notes"])
+    ws.append(["web01", "10.0.0.1", "web01.example.internal", ""])
+    ws.append(["web01", "10.0.0.1", "web01.example.internal", ""])
+    ws.append(["web02", "", "web02.example.internal", "ok"])
+    xlsx_path = tmp_path / "sample.xlsx"
+    wb.save(xlsx_path)
+
+    prof = profile_file(xlsx_path, sheet="Data")
+    assert prof["file"] == "sample.xlsx"
+    assert prof["sheet"] == "Data"
+    assert prof["row_count"] == 3
+    assert prof["duplicate_row_count"] == 1
+    assert prof["duplicate_values"]["name"] == 1
+    assert prof["duplicate_values"]["ip_address"] == 1
+    assert prof["null_pct"]["ip_address"] == round(100.0 / 3, 2)
+    assert prof["null_pct"]["notes"] == round(200.0 / 3, 2)
+    assert prof["format_samples"]["ip"]["ip_address"] == ["10.0.0.1"]
+    assert prof["format_samples"]["hostname"]["fqdn"] == [
+        "web01.example.internal",
+        "web02.example.internal",
+    ]

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/shared/api/http";
 import {
+  deleteDependencySource,
   downloadFindingsXlsx,
   fetchApplicationBom,
   fetchApplicationBomSpec,
@@ -10,8 +11,10 @@ import {
   fetchApplications,
   fetchDependencyGraph,
   fetchDependencyMatrix,
+  fetchDependencySources,
   fetchMigrationGroups,
   runIngest,
+  uploadDependencySource,
 } from "../api";
 
 function mockJsonResponse(body: unknown, status = 200): Response {
@@ -261,5 +264,66 @@ describe("dependency api client", () => {
     );
 
     expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("fetchDependencySources requests GET /api/dependency/sources", async () => {
+    const payload = { schemas: [], files: [] };
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(mockJsonResponse(payload));
+
+    const result = await fetchDependencySources();
+
+    expect(result).toEqual(payload);
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "/api/dependency/sources",
+      expect.any(Object),
+    );
+  });
+
+  it("uploadDependencySource sends POST with octet-stream body and encoded filename", async () => {
+    const payload = {
+      accepted: true,
+      filename: "cmdb export.xlsx",
+      detected_source: "cmdb",
+      sheet: "Sheet1",
+      closest_source: null,
+      matched_columns: ["hostname"],
+      missing_columns: [],
+      message: "Accepted",
+    };
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(mockJsonResponse(payload));
+
+    const file = new File(["bytes"], "cmdb export.xlsx", {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    });
+    const result = await uploadDependencySource(file);
+
+    expect(result).toEqual(payload);
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "/api/dependency/sources/upload?filename=cmdb%20export.xlsx",
+      expect.objectContaining({
+        method: "POST",
+        headers: { "Content-Type": "application/octet-stream" },
+        body: file,
+      }),
+    );
+  });
+
+  it("deleteDependencySource sends DELETE with encoded filename", async () => {
+    const payload = { deleted: "cmdb export.xlsx" };
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(mockJsonResponse(payload));
+
+    const result = await deleteDependencySource("cmdb export.xlsx");
+
+    expect(result).toEqual(payload);
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "/api/dependency/sources/cmdb%20export.xlsx",
+      expect.objectContaining({ method: "DELETE" }),
+    );
   });
 });

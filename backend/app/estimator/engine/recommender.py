@@ -11,7 +11,7 @@ from app.estimator.models.spec import ArchitectureSpec
 from app.estimator.providers.base import PriceProvider, PriceUnavailable
 
 ASSUMPTIONS = [
-    "Prices are public list prices in USD. No taxes, discounts or enterprise agreements applied.",
+    "Prices are public list prices in CAD. No taxes, discounts or enterprise agreements applied.",
     "Monthly cost assumes 730 hours per month unless a component sets hours_per_month.",
     "Savings options are alternatives to the list-price total. They are not additive; do not sum them.",
 ]
@@ -59,7 +59,7 @@ def recommend(spec: ArchitectureSpec, provider: PriceProvider) -> ProviderResult
     return ProviderResult(
         provider=provider.name,
         region=provider.region_name(spec.region),
-        currency="USD",
+        currency="CAD",
         components=components,
         total_monthly_cost=total,
         unpriced_count=unpriced_count,

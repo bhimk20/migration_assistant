@@ -115,3 +115,52 @@ def test_empty_rows_are_skipped(tmp_path):
     records = load_server_records("cmdb", path)
     assert len(records) == 1
     assert records[0].source_row == 2
+
+
+def test_discover_files_ignores_filenames_and_temp_files(tmp_path):
+    from scripts.generate_sample_excels import generate_all
+
+    generate_all(tmp_path)
+    # Rename every generated .xlsx to an arbitrary name and add a ~$ temp lock file.
+    renames = {
+        "sample_arm_applications.xlsx": "f1_random.xlsx",
+        "sample_cmdb_servers.xlsx": "f2_export.xlsx",
+        "sample_baas_relationships.xlsx": "f3_mapping.xlsx",
+        "sample_axonius_devices.xlsx": "f4_inventory.xlsx",
+        "sample_visual_group.xlsx": "f5_visio.xlsx",
+        "sample_rvtools_vinfo.xlsx": "f6_vmware.xlsx",
+    }
+    for old, new in renames.items():
+        (tmp_path / old).rename(tmp_path / new)
+    (tmp_path / "~$f2_export.xlsx").write_bytes(b"lock")
+    (tmp_path / "notes.txt").write_text("ignore me", encoding="utf-8")
+
+    found = discover_files(tmp_path)
+    assert {k: [p.name for p in v] for k, v in found.items()} == {
+        "cmdb": ["f2_export.xlsx"],
+        "baas": ["f3_mapping.xlsx"],
+        "axonius": ["f4_inventory.xlsx"],
+        "rvtools": ["f6_vmware.xlsx"],
+        "arm": ["f1_random.xlsx"],
+        "visual_group": ["f5_visio.xlsx"],
+    }
+
+
+def test_streaming_xlsx_loads_all_sources_and_duplicate_headers(tmp_path):
+    from scripts.generate_sample_excels import generate_all
+
+    generate_all(tmp_path)
+    df_ax = read_table(tmp_path / "sample_axonius_devices.xlsx")
+    assert "Aggregated: Preferred CPUs: Cores" in df_ax.columns
+    assert "Aggregated: Preferred CPUs: Cores.1" in df_ax.columns
+
+    cmdb_recs = load_server_records("cmdb", tmp_path / "sample_cmdb_servers.xlsx")
+    assert len(cmdb_recs) == 11
+    assert cmdb_recs[0].ram_gb == 16.0
+
+    baas_recs = load_server_records("baas", tmp_path / "sample_baas_relationships.xlsx")
+    assert len(baas_recs) == 13
+
+    assert len(load_arm(tmp_path / "sample_arm_applications.xlsx")) == 7
+    assert len(load_baas_relationships(tmp_path / "sample_baas_relationships.xlsx")) == 13
+    assert len(load_visual_group(tmp_path / "sample_visual_group.xlsx")) == 24

@@ -59,11 +59,13 @@ class AzurePriceClient:
         http: httpx.Client | None = None,
         cache: PriceCache | None = None,
         sleep: Callable[[float], None] = time.sleep,
+        currency_code: str = "CAD",
     ):
         self._owns_http = http is None
         self._http = http if http is not None else httpx.Client(timeout=REQUEST_TIMEOUT)
         self._cache = cache if cache is not None else PriceCache()
         self._sleep = sleep
+        self._currency = currency_code
 
     def close(self) -> None:
         if self._owns_http:
@@ -98,7 +100,11 @@ class AzurePriceClient:
     def _fetch_all(self, odata_filter: str) -> list[dict]:
         items: list[dict] = []
         url = API_URL
-        params: dict[str, str] | None = {"api-version": API_VERSION, "$filter": odata_filter}
+        params: dict[str, str] | None = {
+            "api-version": API_VERSION,
+            "currencyCode": self._currency,
+            "$filter": odata_filter,
+        }
         for _ in range(MAX_PAGES):
             page = self._get_json(url, params)
             rows = page.get("Items")

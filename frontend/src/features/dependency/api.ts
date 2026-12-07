@@ -6,6 +6,7 @@ import type {
   ApplicationSharedResponse,
   ApplicationSummary,
   DataProfile,
+  DeleteSourceResponse,
   DependencyGraphResponse,
   DependencyMatrixResponse,
   GraphStatusFilter,
@@ -14,6 +15,8 @@ import type {
   MigrationGroupsResponse,
   NeutralRegion,
   ReviewItem,
+  SourcesStatusResponse,
+  UploadSourceResult,
 } from "./types";
 
 export function runIngest(): Promise<IngestReport> {
@@ -117,5 +120,37 @@ export function fetchApplicationBomSpec(
   const params = new URLSearchParams({ region });
   return request<Record<string, unknown>>(
     `/dependency/applications/${encodeURIComponent(apmId)}/bom/spec?${params.toString()}`,
+  );
+}
+
+export function fetchDependencySources(): Promise<SourcesStatusResponse> {
+  return request<SourcesStatusResponse>("/dependency/sources");
+}
+
+export async function uploadDependencySource(
+  file: File,
+): Promise<UploadSourceResult> {
+  const res = await fetch(
+    `${API_BASE}/dependency/sources/upload?filename=${encodeURIComponent(file.name)}`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/octet-stream",
+      },
+      body: file,
+    },
+  );
+  if (!res.ok) {
+    throw await ApiError.fromResponse(res);
+  }
+  return (await res.json()) as UploadSourceResult;
+}
+
+export function deleteDependencySource(
+  filename: string,
+): Promise<DeleteSourceResponse> {
+  return request<DeleteSourceResponse>(
+    `/dependency/sources/${encodeURIComponent(filename)}`,
+    { method: "DELETE" },
   );
 }

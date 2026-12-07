@@ -335,3 +335,43 @@ export interface ApplicationBomResponse {
   unresolved_sizing: UnresolvedSizingItem[];
   sizing_precedence: string[];
 }
+
+// ----- Data Sources Upload & Schema Validation -----
+
+export interface SourceSchemaInfo {
+  source: string;
+  label: string;
+  description: string;
+  required_columns: string[];
+  allow_multiple: boolean;
+}
+
+export interface UploadedSourceFile {
+  filename: string;
+  detected_source: string;
+  sheet: string | null;
+  size_bytes: number;
+  matched_columns_count: number;
+  required_columns_count: number;
+  modified_at: string;
+}
+
+export interface SourcesStatusResponse {
+  schemas: SourceSchemaInfo[];
+  files: UploadedSourceFile[];
+}
+
+export interface UploadSourceResult {
+  accepted: boolean;
+  filename: string;
+  detected_source: string | null;
+  sheet: string | null;
+  closest_source: string | null;
+  matched_columns: string[];
+  missing_columns: string[];
+  message: string;
+}
+
+export interface DeleteSourceResponse {
+  deleted: string;
+}
