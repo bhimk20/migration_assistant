@@ -76,6 +76,14 @@ COLUMN_MAPS: dict[str, SourceSpec] = {
         ram_unit="mb",
         disk=("disk_space",),
         disk_unit="gb",
+        extra=(
+            "sys_class_name",
+            "short_description",
+            "os_version",
+            "environment",
+            "support_group",
+            "owned_by",
+        ),
     ),
     "baas": SourceSpec(
         required=(
@@ -95,6 +103,12 @@ COLUMN_MAPS: dict[str, SourceSpec] = {
         os=("u_server_1.os",),
         ram=("u_server_1.ram",),
         ram_unit="mb",
+        extra=(
+            "u_server_1.sys_class_name",
+            "u_server_1.os_version",
+            "u_server_1.environment",
+            "u_server_1.support_group",
+        ),
     ),
     "axonius": SourceSpec(
         # The export has no IP column in the documented schema; ip is optional and unmapped.
@@ -120,6 +134,11 @@ COLUMN_MAPS: dict[str, SourceSpec] = {
         ram_unit="gb",
         disk=("Aggregated: Preferred Total Disk Space (GB)",),
         disk_unit="gb",
+        extra=(
+            "Aggregated: Preferred Device Type",
+            "Aggregated: Preferred Is Virtual",
+            "Aggregated: Preferred Asset Name",
+        ),
     ),
     "rvtools": SourceSpec(
         required=(

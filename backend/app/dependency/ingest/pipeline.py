@@ -12,18 +12,24 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from app.dependency.classify import classify_dependencies
 from app.dependency.config import get_data_dir, get_db_path
+from app.dependency.decompose import decompose_applications
+from app.dependency.grouping import generate_migration_groups
 from app.dependency.ingest.loaders import (
     discover_files,
     load_arm,
     load_baas_relationships,
     load_rvtools,
     load_server_records,
+    load_visual_group,
 )
 from app.dependency.ingest.matching import resolve_identities
 from app.dependency.ingest.profile import profile_all
 from app.dependency.models import IngestReport
 from app.dependency.records import MatchedServer, MatchReview, ServerRecord
+from app.dependency.resolver import ingest_relationships
+from app.dependency.shared import detect_shared_infrastructure
 from app.dependency.store import Store
 
 # Errors from reading or parsing one export; the run records them and continues.
@@ -91,6 +97,13 @@ def _applications(files: dict[str, list[Path]], report: IngestReport) -> list[di
             "application_name": name,
             "environment": str(row.get("Environment", "")).strip() or None,
             "disposition": str(row.get("Install Status", "")).strip() or None,
+            "criticality": str(row.get("Business criticality", "")).strip() or None,
+            "architecture_type": str(row.get("Architecture type", "")).strip() or None,
+            "application_type": str(row.get("Application type", "")).strip() or None,
+            "application_category": str(row.get("Application category", "")).strip() or None,
+            "platform": str(row.get("Platform", "")).strip() or None,
+            "technology_stack": str(row.get("Technology stack", "")).strip() or None,
+            "short_description": str(row.get("Description", "")).strip() or None,
             "source_file": row["source_file"],
             "source_row": row["source_row"],
         }
@@ -107,6 +120,22 @@ def _applications(files: dict[str, list[Path]], report: IngestReport) -> list[di
                 "application_name": name,
                 "environment": None,
                 "disposition": str(row.get("u_business_application_1.install_status", "")).strip()
+                or None,
+                "criticality": None,
+                "architecture_type": str(
+                    row.get("u_business_application_1.architecture_type", "")
+                ).strip()
+                or None,
+                "application_type": str(
+                    row.get("u_business_application_1.application_type", "")
+                ).strip()
+                or None,
+                "application_category": None,
+                "platform": None,
+                "technology_stack": None,
+                "short_description": str(
+                    row.get("u_business_application_1.short_description", "")
+                ).strip()
                 or None,
                 "source_file": row["source_file"],
                 "source_row": row["source_row"],
@@ -125,6 +154,10 @@ def _services(files: dict[str, list[Path]], report: IngestReport) -> list[dict[s
             "service_id": service_id,
             "service_name": name,
             "environment": None,
+            "service_classification": str(
+                row.get("u_service_1.service_classification", "")
+            ).strip()
+            or None,
             "source_file": row["source_file"],
             "source_row": row["source_row"],
         }
@@ -188,6 +221,14 @@ def run_ingest(
     store.insert_reviews(reviews)
     store.insert_applications(applications)
     store.insert_services(services)
+
+    baas_rows = _first_file_rows(files, "baas", load_baas_relationships, report)
+    visual_rows = _first_file_rows(files, "visual_group", load_visual_group, report)
+    ingest_relationships(store, baas_rows, visual_rows)
+    detect_shared_infrastructure(store)
+    classify_dependencies(store)
+    decompose_applications(store)
+    generate_migration_groups(store)
 
     report.servers = len(servers)
     report.reviews = len(reviews)

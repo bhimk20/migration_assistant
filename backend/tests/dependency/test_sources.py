@@ -41,7 +41,9 @@ def test_cmdb_row_maps_all_fields():
     assert rec.cpu == 4.0
     assert rec.ram_gb == 16.0  # ram is MB in CMDB
     assert rec.disk_gb == 120.0
-    assert rec.extra == {}
+    assert rec.extra["sys_class_name"] == "cmdb_ci_win_server"
+    assert rec.extra["environment"] == "Production"
+    assert rec.extra["os_version"] == "2019"
 
 
 def test_cmdb_numeric_install_status_seven_is_retired():

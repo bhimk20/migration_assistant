@@ -1,4 +1,4 @@
-"""Dependency-analysis API response models."""
+"""Dependency-analysis API response models (Phases 1-8)."""
 
 from typing import Any
 
@@ -43,3 +43,85 @@ class ServerOut(BaseModel):
     disk_gb: float | None = None
     match_method: str
     confidence: str
+
+
+# ----- Phase 2: Relationship resolver -----
+
+
+class ApplicationResolutionResponse(BaseModel):
+    application: dict[str, Any]
+    services: list[dict[str, Any]] = Field(default_factory=list)
+    servers_current: list[dict[str, Any]] = Field(default_factory=list)
+    servers_retired: list[dict[str, Any]] = Field(default_factory=list)
+    unresolved: list[dict[str, Any]] = Field(default_factory=list)
+    edges: list[dict[str, Any]] = Field(default_factory=list)
+
+
+# ----- Phase 3: Shared infrastructure -----
+
+
+class ApplicationSharedResponse(BaseModel):
+    application_id: str
+    application_name: str
+    validation_note: str
+    shared_resources: list[dict[str, Any]] = Field(default_factory=list)
+    retired_shared_history: list[dict[str, Any]] = Field(default_factory=list)
+
+
+# ----- Phase 4: Dependency classification -----
+
+
+class DependencyMatrixResponse(BaseModel):
+    application_id: str
+    application_name: str
+    confirmed: list[dict[str, Any]] = Field(default_factory=list)
+    potential: list[dict[str, Any]] = Field(default_factory=list)
+    unknown: list[dict[str, Any]] = Field(default_factory=list)
+
+
+# ----- Phase 5: Decomposition -----
+
+
+class ApplicationComponentsResponse(BaseModel):
+    application_id: str
+    application_name: str
+    components_by_tier: dict[str, list[dict[str, Any]]] = Field(default_factory=dict)
+    total_components: int = 0
+
+
+# ----- Phase 6: Dependency graph -----
+
+
+class DependencyGraphResponse(BaseModel):
+    application_id: str
+    depth: int
+    status_filter: str
+    nodes: list[dict[str, Any]] = Field(default_factory=list)
+    edges: list[dict[str, Any]] = Field(default_factory=list)
+
+
+# ----- Phase 7: Migration groups -----
+
+
+class MigrationGroupsResponse(BaseModel):
+    application_id: str
+    application_name: str
+    recommendations: list[dict[str, Any]] = Field(default_factory=list)
+
+
+# ----- Phase 8: Cost BOM -----
+
+
+class ApplicationBomResponse(BaseModel):
+    application_id: str
+    application_name: str
+    environment: str | None = None
+    criticality: str | None = None
+    dedicated_resources: list[dict[str, Any]] = Field(default_factory=list)
+    shared_resources: list[dict[str, Any]] = Field(default_factory=list)
+    connectivity_requirements: list[dict[str, Any]] = Field(default_factory=list)
+    storage_requirements: list[dict[str, Any]] = Field(default_factory=list)
+    backup_requirements: list[dict[str, Any]] = Field(default_factory=list)
+    accepted_migration_groups: list[dict[str, Any]] = Field(default_factory=list)
+    unresolved_sizing: list[dict[str, Any]] = Field(default_factory=list)
+    sizing_precedence: list[str] = Field(default_factory=list)
