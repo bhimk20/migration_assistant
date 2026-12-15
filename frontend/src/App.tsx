@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useStore } from "zustand";
 import {
+  ArrowLeft,
   BarChart3,
   Calculator,
+  CheckCircle2,
   FileCode2,
   GitBranch,
   Layers,
+  Link2,
   Network,
   PanelLeftClose,
   PanelLeftOpen,
@@ -14,11 +17,24 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 
-import { DependencyWorkspace } from "@/features/dependency/components/layout/DependencyWorkspace";
+import { fetchApplications as fetchDependencyApplications } from "@/features/dependency/api";
+import type { LinkedArchitectureSummary } from "@/features/dependency/components/bom/BomPanel";
 import {
+  DependencyWorkspace,
+  type BomEstimatorHandoff,
+} from "@/features/dependency/components/layout/DependencyWorkspace";
+import { useDependencyStore } from "@/features/dependency/store/dependencyStore";
+import {
+  createSavedApplication,
+  deleteSavedApplication,
   fetchRecommendations,
   fetchSample,
   fetchSamples,
+  fetchSavedApplication,
+  fetchSavedApplicationByAppId,
+  fetchSavedApplications,
+  updateSavedApplication,
+  upsertSavedApplicationByAppId,
 } from "@/features/estimator/api";
 import { ArchitectureDiagram } from "@/features/estimator/components/diagram/ArchitectureDiagram";
 import type { NodePricingInfo } from "@/features/estimator/components/diagram/types";
@@ -27,12 +43,21 @@ import { Header } from "@/features/estimator/components/layout/Header";
 import { PricingDashboard } from "@/features/estimator/components/pricing/PricingDashboard";
 import { AddComponentModal } from "@/features/estimator/components/spec/AddComponentModal";
 import { AgentPlaceholder } from "@/features/estimator/components/spec/AgentPlaceholder";
+import {
+  ApplicationJsonModal,
+  buildStarterSpec,
+} from "@/features/estimator/components/spec/ApplicationJsonModal";
 import { ComponentForm } from "@/features/estimator/components/spec/ComponentForm";
 import { ConnectionsEditor } from "@/features/estimator/components/spec/ConnectionsEditor";
 import { JsonSpecEditor } from "@/features/estimator/components/spec/JsonSpecEditor";
 import { exportPricingAsCsv, exportSpecAsJson } from "@/features/estimator/lib/components";
 import { useSpecStore, type WorkspaceTab } from "@/features/estimator/store/specStore";
-import type { ArchitectureSpec, Provider } from "@/features/estimator/types";
+import type {
+  ArchitectureSpec,
+  Environment,
+  LinkedApplicationContext,
+  Provider,
+} from "@/features/estimator/types";
 
 const TABS: {
   id: WorkspaceTab;
@@ -45,16 +70,49 @@ const TABS: {
   { id: "diagram", label: "Architecture diagram", icon: GitBranch },
 ];
 
+function mapInventoryEnvironment(env: string | null | undefined): Environment {
+  const lower = (env ?? "").toLowerCase();
+  if (
+    lower.includes("dev") ||
+    lower.includes("test") ||
+    lower.includes("non-prod") ||
+    lower.includes("uat")
+  ) {
+    return "dev";
+  }
+  return "prod";
+}
+
+interface JsonModalState {
+  open: boolean;
+  mode: "create" | "edit";
+  initialSpec: ArchitectureSpec;
+  initialApplicationId: string | null;
+  recordId: string | null;
+}
+
 export default function App() {
+  const queryClient = useQueryClient();
   const [workspaceMode, setWorkspaceMode] = useState<"dependency" | "estimator">("dependency");
   const [navCollapsed, setNavCollapsed] = useState(false);
   const [componentsSidebarCollapsed, setComponentsSidebarCollapsed] = useState(false);
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [specSubTab, setSpecSubTab] = useState<"meta" | "json">("meta");
+  const [jsonModal, setJsonModal] = useState<JsonModalState>({
+    open: false,
+    mode: "create",
+    initialSpec: buildStarterSpec(),
+    initialApplicationId: null,
+    recordId: null,
+  });
+  const [modalError, setModalError] = useState<string | null>(null);
+  const [inlineSaveError, setInlineSaveError] = useState<string | null>(null);
   const initialLoadedRef = useRef(false);
 
   const spec = useSpecStore((s) => s.spec);
   const activeSample = useSpecStore((s) => s.activeSample);
+  const activeSavedAppId = useSpecStore((s) => s.activeSavedAppId);
+  const linkedApp = useSpecStore((s) => s.linkedApp);
   const selectedComponentId = useSpecStore((s) => s.selectedComponentId);
   const providers = useSpecStore((s) => s.providers);
   const activeTab = useSpecStore((s) => s.activeTab);
@@ -63,6 +121,7 @@ export default function App() {
   const selectedSavings = useSpecStore((s) => s.selectedSavings);
 
   const loadSpec = useSpecStore((s) => s.loadSpec);
+  const setActiveSavedApp = useSpecStore((s) => s.setActiveSavedApp);
   const updateSpecMeta = useSpecStore((s) => s.updateSpecMeta);
   const addComponent = useSpecStore((s) => s.addComponent);
   const updateComponent = useSpecStore((s) => s.updateComponent);
@@ -88,6 +147,65 @@ export default function App() {
     queryFn: fetchSamples,
   });
 
+  const savedAppsQuery = useQuery({
+    queryKey: ["estimator", "applications"],
+    queryFn: () => fetchSavedApplications(),
+  });
+
+  const inventoryAppsQuery = useQuery({
+    queryKey: ["dependency", "applications"],
+    queryFn: fetchDependencyApplications,
+    retry: false,
+  });
+
+  const inventoryApps: LinkedApplicationContext[] = useMemo(
+    () =>
+      (inventoryAppsQuery.data ?? []).map((app) => ({
+        application_id: app.application_id,
+        application_name: app.application_name,
+        environment: app.environment,
+        criticality: app.criticality,
+        disposition: app.disposition,
+      })),
+    [inventoryAppsQuery.data],
+  );
+
+  const savedArchitecturesByAppId = useMemo(() => {
+    const map: Record<string, LinkedArchitectureSummary> = {};
+    for (const app of savedAppsQuery.data ?? []) {
+      if (app.application_id) {
+        map[app.application_id] = {
+          id: app.id,
+          name: app.name,
+          region: app.region,
+          environment: app.environment,
+          component_count: app.component_count,
+          updated_at: app.updated_at,
+        };
+      }
+    }
+    return map;
+  }, [savedAppsQuery.data]);
+
+  const resolveLinkedContext = useCallback(
+    (
+      applicationId: string | null | undefined,
+      fallback?: Partial<LinkedApplicationContext>,
+    ): LinkedApplicationContext | null => {
+      if (!applicationId) return null;
+      const found = inventoryApps.find((a) => a.application_id === applicationId);
+      if (found) return found;
+      return {
+        application_id: applicationId,
+        application_name: fallback?.application_name ?? applicationId,
+        environment: fallback?.environment ?? null,
+        criticality: fallback?.criticality ?? null,
+        disposition: fallback?.disposition ?? null,
+      };
+    },
+    [inventoryApps],
+  );
+
   const recommendationMutation = useMutation({
     mutationFn: (payload: { spec: ArchitectureSpec; providers: Provider[] }) =>
       fetchRecommendations(payload),
@@ -105,6 +223,88 @@ export default function App() {
     },
     [recommendationMutation],
   );
+
+  const saveAppMutation = useMutation({
+    mutationFn: async (payload: {
+      spec: ArchitectureSpec;
+      application_id: string | null;
+      recordId?: string | null;
+    }) => {
+      if (payload.recordId) {
+        return updateSavedApplication(payload.recordId, {
+          spec: payload.spec,
+          application_id: payload.application_id,
+        });
+      }
+      return createSavedApplication({
+        spec: payload.spec,
+        application_id: payload.application_id,
+      });
+    },
+    onMutate: () => setModalError(null),
+    onSuccess: (saved) => {
+      void queryClient.invalidateQueries({ queryKey: ["estimator", "applications"] });
+      const context = resolveLinkedContext(saved.application_id, {
+        application_name: saved.name,
+      });
+      loadSpec(saved.spec, null, {
+        savedAppId: saved.id,
+        linkedApp: context,
+      });
+      setJsonModal((prev) => ({ ...prev, open: false }));
+      setWorkspaceMode("estimator");
+      setActiveTab("pricing");
+      runCalculation(saved.spec, useSpecStore.getState().providers);
+    },
+    onError: (err) => {
+      setModalError(err instanceof Error ? err.message : "Failed to save application");
+    },
+  });
+
+  const deleteAppMutation = useMutation({
+    mutationFn: (recordId: string) => deleteSavedApplication(recordId),
+    onMutate: () => setModalError(null),
+    onSuccess: (_, recordId) => {
+      void queryClient.invalidateQueries({ queryKey: ["estimator", "applications"] });
+      if (activeSavedAppId === recordId) {
+        setActiveSavedApp(null);
+      }
+      setJsonModal((prev) => ({ ...prev, open: false }));
+    },
+    onError: (err) => {
+      setModalError(err instanceof Error ? err.message : "Failed to delete application");
+    },
+  });
+
+  const inlineSaveMutation = useMutation({
+    mutationFn: async (nextSpec: ArchitectureSpec) => {
+      if (activeSavedAppId) {
+        return updateSavedApplication(activeSavedAppId, {
+          spec: nextSpec,
+          application_id: linkedApp?.application_id ?? null,
+        });
+      }
+      if (linkedApp?.application_id) {
+        return upsertSavedApplicationByAppId(linkedApp.application_id, nextSpec);
+      }
+      return createSavedApplication({ spec: nextSpec, application_id: null });
+    },
+    onMutate: () => setInlineSaveError(null),
+    onSuccess: (saved) => {
+      void queryClient.invalidateQueries({ queryKey: ["estimator", "applications"] });
+      const context = resolveLinkedContext(saved.application_id, linkedApp ?? undefined);
+      loadSpec(saved.spec, null, {
+        savedAppId: saved.id,
+        linkedApp: context,
+      });
+      runCalculation(saved.spec, useSpecStore.getState().providers);
+    },
+    onError: (err) => {
+      setInlineSaveError(
+        err instanceof Error ? err.message : "Failed to save architecture JSON",
+      );
+    },
+  });
 
   const handleSelectSample = useCallback(
     async (sampleFile: string) => {
@@ -176,15 +376,154 @@ export default function App() {
     runCalculation(spec, providers);
   }, [runCalculation, spec, providers]);
 
+  const handleSelectSavedApp = useCallback(
+    async (recordId: string) => {
+      try {
+        const saved = await fetchSavedApplication(recordId);
+        const context = resolveLinkedContext(saved.application_id, {
+          application_name: saved.name,
+        });
+        loadSpec(saved.spec, null, {
+          savedAppId: saved.id,
+          linkedApp: context,
+        });
+        runCalculation(saved.spec, useSpecStore.getState().providers);
+      } catch (err) {
+        console.error("Failed to load saved application", err);
+      }
+    },
+    [loadSpec, resolveLinkedContext, runCalculation],
+  );
+
+  const handleOpenAddAppModal = useCallback(() => {
+    setModalError(null);
+    setJsonModal({
+      open: true,
+      mode: "create",
+      initialSpec: buildStarterSpec({
+        region: spec.region,
+        environment: spec.environment ?? "prod",
+      }),
+      initialApplicationId: null,
+      recordId: null,
+    });
+  }, [spec.region, spec.environment]);
+
+  const handleOpenEditActiveAppModal = useCallback(() => {
+    setModalError(null);
+    setJsonModal({
+      open: true,
+      mode: activeSavedAppId ? "edit" : "create",
+      initialSpec: spec,
+      initialApplicationId: linkedApp?.application_id ?? null,
+      recordId: activeSavedAppId,
+    });
+  }, [activeSavedAppId, spec, linkedApp]);
+
+  const handleJumpToStep1App = useCallback((applicationId: string) => {
+    const depStore = useDependencyStore.getState();
+    depStore.setSelectedAppId(applicationId);
+    depStore.setActiveTab("bom");
+    setWorkspaceMode("dependency");
+  }, []);
+
   const handleOpenBomInEstimator = useCallback(
-    (adaptedSpec: Record<string, unknown>) => {
-      const nextSpec = adaptedSpec as unknown as ArchitectureSpec;
-      loadSpec(nextSpec, null);
+    async (
+      adaptedSpec: Record<string, unknown> | null,
+      handoff?: BomEstimatorHandoff,
+    ) => {
+      setInlineSaveError(null);
+      const context: LinkedApplicationContext | null = handoff
+        ? {
+            application_id: handoff.application_id,
+            application_name: handoff.application_name,
+            environment: handoff.environment ?? null,
+            criticality: handoff.criticality ?? null,
+            disposition: handoff.disposition ?? null,
+          }
+        : null;
+
+      if (handoff) {
+        try {
+          const saved = await fetchSavedApplicationByAppId(handoff.application_id);
+          if (saved) {
+            loadSpec(saved.spec, null, {
+              savedAppId: saved.id,
+              linkedApp: context,
+            });
+            setWorkspaceMode("estimator");
+            setActiveTab("pricing");
+            runCalculation(saved.spec, useSpecStore.getState().providers);
+            return;
+          }
+        } catch (err) {
+          console.error("Failed to look up saved cloud architecture", err);
+        }
+      }
+
+      if (adaptedSpec) {
+        const nextSpec = adaptedSpec as unknown as ArchitectureSpec;
+        loadSpec(nextSpec, null, {
+          savedAppId: null,
+          linkedApp: context,
+        });
+        setWorkspaceMode("estimator");
+        setActiveTab("pricing");
+        runCalculation(nextSpec, useSpecStore.getState().providers);
+        return;
+      }
+
+      // No saved architecture and no priceable on-premise resources yet:
+      // Open Step 2 with this app's details and focus the Raw JSON editor so user can add JSON.
+      const starter = buildStarterSpec({
+        name: handoff?.application_name ?? "New Cloud Application",
+        region: handoff?.region ?? "us-east",
+        environment: mapInventoryEnvironment(handoff?.environment),
+      });
+      loadSpec(starter, null, {
+        savedAppId: null,
+        linkedApp: context,
+      });
       setWorkspaceMode("estimator");
-      setActiveTab("pricing");
-      runCalculation(nextSpec, useSpecStore.getState().providers);
+      setActiveTab("spec");
+      setSpecSubTab("json");
     },
     [loadSpec, setActiveTab, runCalculation],
+  );
+
+  const handleEditFromBom = useCallback(
+    async (handoff: BomEstimatorHandoff) => {
+      setModalError(null);
+      try {
+        const saved = await fetchSavedApplicationByAppId(handoff.application_id);
+        if (saved) {
+          setJsonModal({
+            open: true,
+            mode: "edit",
+            initialSpec: saved.spec,
+            initialApplicationId: handoff.application_id,
+            recordId: saved.id,
+          });
+          return;
+        }
+      } catch (err) {
+        console.error("Failed to look up saved cloud architecture", err);
+      }
+
+      const starter = buildStarterSpec({
+        name: handoff.application_name,
+        region: handoff.region,
+        environment: mapInventoryEnvironment(handoff.environment),
+      });
+      setJsonModal({
+        open: true,
+        mode: "create",
+        initialSpec: starter,
+        initialApplicationId: handoff.application_id,
+        recordId: null,
+      });
+    },
+    [],
   );
 
   return (
@@ -308,13 +647,23 @@ export default function App() {
 
       <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
         {workspaceMode === "dependency" ? (
-          <DependencyWorkspace onOpenInEstimator={handleOpenBomInEstimator} />
+          <DependencyWorkspace
+            onOpenInEstimator={(adaptedSpec, handoff) =>
+              void handleOpenBomInEstimator(adaptedSpec, handoff)
+            }
+            savedArchitecturesByAppId={savedArchitecturesByAppId}
+            onEditArchitectureJson={(handoff) => void handleEditFromBom(handoff)}
+          />
         ) : (
           <>
             <Header
         samples={samplesQuery.data ?? []}
         activeSample={activeSample}
         onSelectSample={(file) => void handleSelectSample(file)}
+        savedApplications={savedAppsQuery.data ?? []}
+        activeSavedAppId={activeSavedAppId}
+        onSelectSavedApp={(id) => void handleSelectSavedApp(id)}
+        onAddApplication={handleOpenAddAppModal}
         region={spec.region}
         onChangeRegion={(region) => updateSpecMeta({ region })}
         environment={spec.environment ?? "prod"}
@@ -373,6 +722,59 @@ export default function App() {
                   </p>
                 )}
               </div>
+
+              {(linkedApp || activeSavedAppId) && (
+                <div className="mb-2.5 flex flex-wrap items-center gap-2 text-xs">
+                  {activeSavedAppId ? (
+                    <span className="inline-flex items-center gap-1 rounded-md border border-emerald-save/25 bg-emerald-tint px-2 py-0.5 text-[11px] font-medium text-emerald-save">
+                      <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                      <span>Saved in SQLite</span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-md border border-amber-warn/25 bg-amber-tint px-2 py-0.5 text-[11px] font-medium text-amber-warn">
+                      <span>Unsaved BOM draft</span>
+                    </span>
+                  )}
+
+                  {linkedApp && (
+                    <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-canvas px-2 py-0.5 text-[11px] text-ink-secondary">
+                      <Link2 className="h-3 w-3 text-cobalt" aria-hidden="true" />
+                      <span className="font-mono font-medium text-ink">
+                        {linkedApp.application_id}
+                      </span>
+                      <span className="truncate max-w-[200px]">
+                        {linkedApp.application_name}
+                      </span>
+                      {linkedApp.environment && (
+                        <span className="text-ink-muted">· {linkedApp.environment}</span>
+                      )}
+                      {linkedApp.criticality && (
+                        <span className="text-ink-muted">· {linkedApp.criticality}</span>
+                      )}
+                    </span>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={handleOpenEditActiveAppModal}
+                    className="h-6 px-2 rounded-md border border-border bg-surface hover:bg-canvas text-[11px] font-medium text-ink inline-flex items-center gap-1 transition-colors"
+                  >
+                    <FileCode2 className="h-3 w-3 text-cobalt" aria-hidden="true" />
+                    <span>{activeSavedAppId ? "Edit JSON" : "Save / Edit JSON"}</span>
+                  </button>
+
+                  {linkedApp && (
+                    <button
+                      type="button"
+                      onClick={() => handleJumpToStep1App(linkedApp.application_id)}
+                      className="h-6 px-2 rounded-md border border-border bg-surface hover:bg-canvas text-[11px] font-medium text-ink-secondary hover:text-ink inline-flex items-center gap-1 transition-colors"
+                    >
+                      <ArrowLeft className="h-3 w-3" aria-hidden="true" />
+                      <span>Step 1 BOM</span>
+                    </button>
+                  )}
+                </div>
+              )}
               <nav aria-label="Workspace views" className="flex items-center gap-6 -mb-px">
                 {TABS.map((tab) => {
                   const Icon = tab.icon;
@@ -528,10 +930,36 @@ export default function App() {
                   <JsonSpecEditor
                     spec={spec}
                     onApply={(updated) => {
-                      loadSpec(updated, null);
+                      loadSpec(updated, null, {
+                        savedAppId: activeSavedAppId,
+                        linkedApp,
+                      });
                       runCalculation(updated, providers);
                     }}
                     onExport={() => exportSpecAsJson(spec)}
+                    onSaveToStore={(updated) => {
+                      if (activeSavedAppId || linkedApp?.application_id) {
+                        inlineSaveMutation.mutate(updated);
+                      } else {
+                        setModalError(null);
+                        setJsonModal({
+                          open: true,
+                          mode: "create",
+                          initialSpec: updated,
+                          initialApplicationId: null,
+                          recordId: null,
+                        });
+                      }
+                    }}
+                    saveLabel={
+                      activeSavedAppId
+                        ? "Update in SQLite"
+                        : linkedApp
+                          ? `Save for ${linkedApp.application_id}`
+                          : "Save as App"
+                    }
+                    isSaving={inlineSaveMutation.isPending}
+                    saveError={inlineSaveError}
                   />
                 )}
               </div>
@@ -599,6 +1027,21 @@ export default function App() {
           </>
         )}
       </div>
+
+      <ApplicationJsonModal
+        open={jsonModal.open}
+        mode={jsonModal.mode}
+        initialSpec={jsonModal.initialSpec}
+        initialApplicationId={jsonModal.initialApplicationId}
+        recordId={jsonModal.recordId}
+        inventoryApps={inventoryApps}
+        isSaving={saveAppMutation.isPending}
+        isDeleting={deleteAppMutation.isPending}
+        serverError={modalError}
+        onClose={() => setJsonModal((prev) => ({ ...prev, open: false }))}
+        onSave={(payload) => saveAppMutation.mutate(payload)}
+        onDelete={(recordId) => deleteAppMutation.mutate(recordId)}
+      />
     </div>
   );
 }

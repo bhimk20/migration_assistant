@@ -349,7 +349,9 @@ const PILOT_BOM: ApplicationBomResponse = {
   sizing_precedence: ["RVTools", "Axonius", "CMDB"],
 };
 
-function renderWorkspace(onOpenInEstimator?: (spec: Record<string, unknown>) => void) {
+function renderWorkspace(
+  onOpenInEstimator?: (spec: Record<string, unknown> | null) => void,
+) {
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: { retry: false },

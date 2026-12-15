@@ -152,6 +152,35 @@ export interface SampleSummary {
   description: string | null;
 }
 
+export interface LinkedApplicationContext {
+  application_id: string;
+  application_name: string;
+  environment?: string | null;
+  criticality?: string | null;
+  disposition?: string | null;
+}
+
+export interface SavedApplicationSummary {
+  id: string;
+  application_id: string | null;
+  name: string;
+  description: string | null;
+  region: Region;
+  environment: Environment;
+  component_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SavedApplication extends SavedApplicationSummary {
+  spec: ArchitectureSpec;
+}
+
+export interface SaveApplicationPayload {
+  spec: ArchitectureSpec;
+  application_id?: string | null;
+}
+
 export interface PriceComponent {
   name: string;
   sku: string;

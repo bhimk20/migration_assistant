@@ -22,8 +22,8 @@ import {
   uploadDependencySource,
 } from "../../api";
 import { useDependencyStore } from "../../store/dependencyStore";
-import type { DependencyTab } from "../../types";
-import { BomPanel } from "../bom/BomPanel";
+import type { DependencyTab, NeutralRegion } from "../../types";
+import { BomPanel, type LinkedArchitectureSummary } from "../bom/BomPanel";
 import { ComponentsPanel } from "../components/ComponentsPanel";
 import { DependencyGraphPanel } from "../graph/DependencyGraphPanel";
 import { MigrationGroupsPanel } from "../groups/MigrationGroupsPanel";
@@ -53,8 +53,22 @@ const DEPENDENCY_SUBTABS: { id: DependencyTab; label: string }[] = [
   { id: "shared", label: "Shared Infrastructure" },
 ];
 
+export interface BomEstimatorHandoff {
+  application_id: string;
+  application_name: string;
+  environment?: string | null;
+  criticality?: string | null;
+  disposition?: string | null;
+  region: NeutralRegion;
+}
+
 export interface DependencyWorkspaceProps {
-  onOpenInEstimator?: (spec: Record<string, unknown>) => void;
+  onOpenInEstimator?: (
+    spec: Record<string, unknown> | null,
+    handoff?: BomEstimatorHandoff,
+  ) => void;
+  savedArchitecturesByAppId?: Record<string, LinkedArchitectureSummary>;
+  onEditArchitectureJson?: (handoff: BomEstimatorHandoff) => void;
 }
 
 function isNeedsIngestError(err: unknown): boolean {
@@ -68,7 +82,11 @@ function getPrimaryTab(activeTab: DependencyTab): PrimaryTabId {
   return activeTab;
 }
 
-export function DependencyWorkspace({ onOpenInEstimator }: DependencyWorkspaceProps) {
+export function DependencyWorkspace({
+  onOpenInEstimator,
+  savedArchitecturesByAppId,
+  onEditArchitectureJson,
+}: DependencyWorkspaceProps) {
   const queryClient = useQueryClient();
   const [ingestBanner, setIngestBanner] = useState<string | null>(null);
   const [specError, setSpecError] = useState<string | null>(null);
@@ -205,11 +223,36 @@ export function DependencyWorkspace({ onOpenInEstimator }: DependencyWorkspacePr
     },
   });
 
+  const buildHandoff = useCallback((): BomEstimatorHandoff | null => {
+    if (!selectedAppId) return null;
+    const app = appsQuery.data?.find((a) => a.application_id === selectedAppId);
+    return {
+      application_id: selectedAppId,
+      application_name: app?.application_name ?? selectedAppId,
+      environment: app?.environment ?? null,
+      criticality: app?.criticality ?? null,
+      disposition: app?.disposition ?? null,
+      region: selectedRegion,
+    };
+  }, [selectedAppId, appsQuery.data, selectedRegion]);
+
   const openSpecMutation = useMutation({
-    mutationFn: () => fetchApplicationBomSpec(selectedAppId!, selectedRegion),
+    mutationFn: async () => {
+      try {
+        return await fetchApplicationBomSpec(selectedAppId!, selectedRegion);
+      } catch (err) {
+        // When an app has no priceable on-premise resources yet (422), still allow opening
+        // the Cost Estimator with the app details so the user can add/import JSON architecture.
+        if (err instanceof ApiError && err.status === 422) {
+          return null;
+        }
+        throw err;
+      }
+    },
     onMutate: () => setSpecError(null),
     onSuccess: (spec) => {
-      onOpenInEstimator?.(spec);
+      const handoff = buildHandoff();
+      onOpenInEstimator?.(spec, handoff ?? undefined);
     },
     onError: (err) => {
       setSpecError(
@@ -243,8 +286,26 @@ export function DependencyWorkspace({ onOpenInEstimator }: DependencyWorkspacePr
 
   const handleOpenInEstimator = useCallback(() => {
     if (!selectedAppId) return;
+    const handoff = buildHandoff();
+    if (savedArchitecturesByAppId && savedArchitecturesByAppId[selectedAppId]) {
+      setSpecError(null);
+      onOpenInEstimator?.(null, handoff ?? undefined);
+      return;
+    }
     openSpecMutation.mutate();
-  }, [selectedAppId, openSpecMutation]);
+  }, [
+    selectedAppId,
+    buildHandoff,
+    savedArchitecturesByAppId,
+    onOpenInEstimator,
+    openSpecMutation,
+  ]);
+
+  const handleEditArchitectureJson = useCallback(() => {
+    const handoff = buildHandoff();
+    if (!handoff) return;
+    onEditArchitectureJson?.(handoff);
+  }, [buildHandoff, onEditArchitectureJson]);
 
   const selectedApp = appsQuery.data?.find((a) => a.application_id === selectedAppId);
   const primaryTab = getPrimaryTab(activeTab);
@@ -459,9 +520,17 @@ export function DependencyWorkspace({ onOpenInEstimator }: DependencyWorkspacePr
                       isOpeningSpec={openSpecMutation.isPending}
                       error={bomQuery.error}
                       specError={specError}
+                      savedArchitecture={
+                        selectedAppId
+                          ? savedArchitecturesByAppId?.[selectedAppId] ?? null
+                          : null
+                      }
                       onToggleIncludeRetired={setIncludeRetiredBom}
                       onRegionChange={setSelectedRegion}
                       onOpenInEstimator={handleOpenInEstimator}
+                      onEditArchitectureJson={
+                        onEditArchitectureJson ? handleEditArchitectureJson : undefined
+                      }
                     />
                   )}
                 </div>

@@ -6,15 +6,23 @@ import type {
   ArchitectureSpec,
   Component,
   ComponentType,
+  LinkedApplicationContext,
   Provider,
   SavingsKind,
 } from "@/features/estimator/types";
 
 export type WorkspaceTab = "pricing" | "spec" | "diagram";
 
+export interface LoadSpecOptions {
+  savedAppId?: string | null;
+  linkedApp?: LinkedApplicationContext | null;
+}
+
 export interface SpecStoreState {
   spec: ArchitectureSpec;
   activeSample: string | null;
+  activeSavedAppId: string | null;
+  linkedApp: LinkedApplicationContext | null;
   selectedComponentId: string | null;
   providers: Provider[];
   activeTab: WorkspaceTab;
@@ -22,7 +30,15 @@ export interface SpecStoreState {
   agentOpen: boolean;
   selectedSavings: Record<string, SavingsKind>;
 
-  loadSpec: (spec: ArchitectureSpec, sampleName?: string | null) => void;
+  loadSpec: (
+    spec: ArchitectureSpec,
+    sampleName?: string | null,
+    options?: LoadSpecOptions,
+  ) => void;
+  setActiveSavedApp: (
+    savedAppId: string | null,
+    linkedApp?: LinkedApplicationContext | null,
+  ) => void;
   updateSpecMeta: (
     patch: Partial<Omit<ArchitectureSpec, "components" | "connections">>,
   ) => void;
@@ -56,6 +72,8 @@ export const useSpecStore = create<SpecStoreState>()(
     (set) => ({
       spec: INITIAL_SPEC,
       activeSample: null,
+      activeSavedAppId: null,
+      linkedApp: null,
       selectedComponentId: null,
       providers: ["azure"],
       activeTab: "pricing",
@@ -63,16 +81,25 @@ export const useSpecStore = create<SpecStoreState>()(
       agentOpen: false,
       selectedSavings: {},
 
-      loadSpec: (spec, sampleName = null) =>
+      loadSpec: (spec, sampleName = null, options) =>
         set({
           spec: {
             ...spec,
             connections: spec.connections ?? [],
           },
           activeSample: sampleName,
+          activeSavedAppId: options?.savedAppId ?? null,
+          linkedApp: options?.linkedApp ?? null,
           selectedComponentId: spec.components[0]?.id ?? null,
           selectedSavings: {},
         }),
+
+      setActiveSavedApp: (savedAppId, linkedApp) =>
+        set((state) => ({
+          activeSample: savedAppId ? null : state.activeSample,
+          activeSavedAppId: savedAppId,
+          linkedApp: linkedApp !== undefined ? linkedApp : state.linkedApp,
+        })),
 
       updateSpecMeta: (patch) =>
         set((state) => ({

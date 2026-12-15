@@ -1,10 +1,18 @@
-import { AlertCircle, ArrowRight, Loader2 } from "lucide-react";
+import { AlertCircle, ArrowRight, CheckCircle2, FileCode2, Loader2 } from "lucide-react";
 import { CollapsibleSection } from "@/shared/ui/CollapsibleSection";
 import type {
   ApplicationBomResponse,
-  BomResourceItem,
   NeutralRegion,
 } from "../../types";
+
+export interface LinkedArchitectureSummary {
+  id: string;
+  name: string;
+  region: string;
+  environment: string;
+  component_count: number;
+  updated_at: string;
+}
 
 export interface BomPanelProps {
   data?: ApplicationBomResponse;
@@ -14,9 +22,11 @@ export interface BomPanelProps {
   isOpeningSpec: boolean;
   error?: Error | null;
   specError?: string | null;
+  savedArchitecture?: LinkedArchitectureSummary | null;
   onToggleIncludeRetired: (include: boolean) => void;
   onRegionChange: (region: NeutralRegion) => void;
   onOpenInEstimator: () => void;
+  onEditArchitectureJson?: () => void;
 }
 
 const REGION_OPTIONS: { value: NeutralRegion; label: string }[] = [
@@ -54,14 +64,6 @@ function summarizeEvidence(evidence: Record<string, unknown>): string {
   return keys.length > 0 ? keys.slice(0, 3).join(", ") : "—";
 }
 
-function hasPriceableResource(items: BomResourceItem[]): boolean {
-  return items.some(
-    (item) =>
-      (item.cpu !== null && item.ram_gb !== null) ||
-      (item.allocated_cpu != null && item.allocated_ram_gb != null),
-  );
-}
-
 export function BomPanel({
   data,
   includeRetired,
@@ -70,9 +72,11 @@ export function BomPanel({
   isOpeningSpec,
   error,
   specError,
+  savedArchitecture = null,
   onToggleIncludeRetired,
   onRegionChange,
   onOpenInEstimator,
+  onEditArchitectureJson,
 }: BomPanelProps) {
   if (isLoading) {
     return (
@@ -99,10 +103,6 @@ export function BomPanel({
   }
 
   if (!data) return null;
-
-  const canOpenEstimator =
-    hasPriceableResource(data.dedicated_resources) ||
-    hasPriceableResource(data.shared_resources);
 
   return (
     <div className="space-y-5">
@@ -135,10 +135,23 @@ export function BomPanel({
             ))}
           </select>
 
+          {onEditArchitectureJson && (
+            <button
+              type="button"
+              onClick={onEditArchitectureJson}
+              className="min-h-8 px-3 py-1 rounded-md border border-border bg-surface hover:bg-canvas text-xs font-medium text-ink inline-flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-cobalt"
+            >
+              <FileCode2 className="h-3.5 w-3.5 text-cobalt" aria-hidden="true" />
+              <span>
+                {savedArchitecture ? "Edit Architecture JSON" : "Add Architecture JSON"}
+              </span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onOpenInEstimator}
-            disabled={!canOpenEstimator || isOpeningSpec}
+            disabled={isOpeningSpec}
             className="min-h-8 px-3.5 py-1 rounded-md bg-cobalt hover:bg-cobalt-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-2xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobalt disabled:opacity-50"
           >
             {isOpeningSpec ? (
@@ -150,6 +163,53 @@ export function BomPanel({
           </button>
         </div>
       </div>
+
+      {/* Saved Cloud Architecture banner */}
+      {savedArchitecture && (
+        <div className="rounded-lg border border-emerald-save/25 bg-emerald-tint/60 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <CheckCircle2
+              className="h-4 w-4 text-emerald-save shrink-0 mt-0.5"
+              aria-hidden="true"
+            />
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold text-ink">
+                  Saved Cloud Architecture: {savedArchitecture.name}
+                </span>
+                <span className="rounded-md border border-emerald-save/25 bg-surface px-1.5 py-0.5 font-mono text-[11px] text-emerald-save">
+                  {savedArchitecture.component_count} components · {savedArchitecture.region} ·{" "}
+                  {savedArchitecture.environment}
+                </span>
+              </div>
+              <p className="text-[11px] text-ink-secondary mt-0.5">
+                Persisted in SQLite for <span className="font-mono">{data.application_id}</span> —
+                preserved even when Excel files are re-uploaded and re-ingested.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {onEditArchitectureJson && (
+              <button
+                type="button"
+                onClick={onEditArchitectureJson}
+                className="min-h-7 px-2.5 py-1 rounded-md border border-border bg-surface hover:bg-canvas text-xs font-medium text-ink transition-colors"
+              >
+                Edit JSON
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onOpenInEstimator}
+              disabled={isOpeningSpec}
+              className="min-h-7 px-2.5 py-1 rounded-md bg-cobalt hover:bg-cobalt-hover text-white text-xs font-semibold transition-colors disabled:opacity-50"
+            >
+              Open Saved Architecture
+            </button>
+          </div>
+        </div>
+      )}
 
       {specError && (
         <div

@@ -1,9 +1,10 @@
-import { Loader2, Redo2, Sparkles, Undo2 } from "lucide-react";
+import { Loader2, Plus, Redo2, Sparkles, Undo2 } from "lucide-react";
 import type {
   Environment,
   Provider,
   Region,
   SampleSummary,
+  SavedApplicationSummary,
 } from "@/features/estimator/types";
 
 const REGIONS: { value: Region; label: string }[] = [
@@ -27,6 +28,10 @@ export interface HeaderProps {
   samples: SampleSummary[];
   activeSample: string | null;
   onSelectSample: (file: string) => void;
+  savedApplications?: SavedApplicationSummary[];
+  activeSavedAppId?: string | null;
+  onSelectSavedApp?: (recordId: string) => void;
+  onAddApplication?: () => void;
   region: Region;
   onChangeRegion: (region: Region) => void;
   environment: Environment;
@@ -47,6 +52,10 @@ export function Header({
   samples,
   activeSample,
   onSelectSample,
+  savedApplications = [],
+  activeSavedAppId = null,
+  onSelectSavedApp,
+  onAddApplication,
   region,
   onChangeRegion,
   environment,
@@ -70,22 +79,58 @@ export function Header({
         </label>
         <select
           id="sample-select"
-          value={activeSample ?? ""}
+          value={
+            activeSavedAppId
+              ? `app:${activeSavedAppId}`
+              : activeSample
+                ? `sample:${activeSample}`
+                : ""
+          }
           onChange={(e) => {
-            if (e.target.value) onSelectSample(e.target.value);
+            const val = e.target.value;
+            if (!val) return;
+            if (val.startsWith("app:")) {
+              onSelectSavedApp?.(val.slice(4));
+            } else if (val.startsWith("sample:")) {
+              onSelectSample(val.slice(7));
+            }
           }}
-          className="min-h-8 py-1 rounded-md border border-border bg-canvas px-2.5 text-xs font-medium text-ink focus:border-cobalt focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-cobalt max-w-[200px] truncate transition-colors"
-          title="Load sample architecture"
+          className="min-h-8 py-1 rounded-md border border-border bg-canvas px-2.5 text-xs font-medium text-ink focus:border-cobalt focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-cobalt max-w-[230px] truncate transition-colors"
+          title="Load saved application or sample architecture"
         >
           <option value="" disabled>
-            Select sample…
+            Select application…
           </option>
-          {samples.map((s) => (
-            <option key={s.file} value={s.file}>
-              {s.name ?? s.file}
-            </option>
-          ))}
+          {savedApplications.length > 0 && (
+            <optgroup label="Saved Applications">
+              {savedApplications.map((app) => (
+                <option key={app.id} value={`app:${app.id}`}>
+                  {app.name}
+                  {app.application_id ? ` (${app.application_id})` : ""}
+                </option>
+              ))}
+            </optgroup>
+          )}
+          <optgroup label="Sample Templates">
+            {samples.map((s) => (
+              <option key={s.file} value={`sample:${s.file}`}>
+                {s.name ?? s.file}
+              </option>
+            ))}
+          </optgroup>
         </select>
+
+        {onAddApplication && (
+          <button
+            type="button"
+            onClick={onAddApplication}
+            className="min-h-8 px-2.5 py-1 rounded-md border border-border bg-surface hover:bg-canvas text-xs font-medium text-ink inline-flex items-center gap-1.5 shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-cobalt"
+            title="Add or import a new application architecture in JSON"
+          >
+            <Plus className="h-3.5 w-3.5 text-cobalt" aria-hidden="true" />
+            <span>Add App (JSON)</span>
+          </button>
+        )}
 
         <label htmlFor="region-select" className="sr-only">
           Target region
