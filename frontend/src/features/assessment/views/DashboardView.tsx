@@ -43,7 +43,7 @@ function Chart({
         <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
         <YAxis type="category" dataKey="name" width={130} tick={{ fontSize: 11 }} />
         <Tooltip />
-        <Bar dataKey="value" fill="#c8102e" radius={[0, 3, 3, 0]} barSize={16} />
+        <Bar dataKey="value" fill="#1d4ed8" radius={[0, 3, 3, 0]} barSize={16} />
       </BarChart>
     </ResponsiveContainer>
   );

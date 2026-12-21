@@ -11,6 +11,7 @@ import {
   GitBranch,
   Layers,
   Link2,
+  LogOut,
   Network,
   PanelLeftClose,
   PanelLeftOpen,
@@ -18,7 +19,11 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 
+import { fetchMe } from "@/features/assessment/api";
 import { AssessmentWorkspace } from "@/features/assessment/components/AssessmentWorkspace";
+import { useAssessmentStore } from "@/features/assessment/store/assessmentStore";
+import type { AssessmentUser } from "@/features/assessment/types";
+import { LoginPage } from "@/features/auth/LoginPage";
 import { fetchApplications as fetchDependencyApplications } from "@/features/dependency/api";
 import type { LinkedArchitectureSummary } from "@/features/dependency/components/bom/BomPanel";
 import {
@@ -94,6 +99,73 @@ interface JsonModalState {
 }
 
 export default function App() {
+  const token = useAssessmentStore((s) => s.token);
+  const setToken = useAssessmentStore((s) => s.setToken);
+  const [user, setUser] = useState<AssessmentUser | null>(null);
+  const [authChecking, setAuthChecking] = useState<boolean>(Boolean(token));
+
+  useEffect(() => {
+    if (!token) {
+      setUser(null);
+      setAuthChecking(false);
+      return;
+    }
+    let cancelled = false;
+    setAuthChecking(true);
+    fetchMe()
+      .then((me) => {
+        if (!cancelled) setUser(me);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setToken(null);
+          setUser(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setAuthChecking(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, setToken]);
+
+  const handleLoginSuccess = useCallback(
+    (newToken: string, loggedInUser: AssessmentUser) => {
+      setToken(newToken);
+      setUser(loggedInUser);
+      setAuthChecking(false);
+    },
+    [setToken],
+  );
+
+  const handleLogout = useCallback(() => {
+    setToken(null);
+    setUser(null);
+  }, [setToken]);
+
+  if (authChecking) {
+    return (
+      <div className="h-screen flex items-center justify-center bg-canvas text-ink-muted text-sm">
+        Loading session…
+      </div>
+    );
+  }
+
+  if (!token || !user) {
+    return <LoginPage onSuccess={handleLoginSuccess} />;
+  }
+
+  return <AuthenticatedApp user={user} onLogout={handleLogout} />;
+}
+
+function AuthenticatedApp({
+  user,
+  onLogout,
+}: {
+  user: AssessmentUser;
+  onLogout: () => void;
+}) {
   const queryClient = useQueryClient();
   const [workspaceMode, setWorkspaceMode] = useState<"dependency" | "assessment" | "estimator">("dependency");
   const [navCollapsed, setNavCollapsed] = useState(false);
@@ -559,7 +631,7 @@ export default function App() {
                   <Layers className="h-4 w-4" aria-hidden="true" />
                 </div>
                 <span className="text-sm font-semibold tracking-tight text-ink truncate">
-                  Migration Assistant
+                  AMIP
                 </span>
               </div>
               <button
@@ -675,6 +747,24 @@ export default function App() {
             </div>
           </div>
         </nav>
+
+        <div className="border-t border-border p-2 shrink-0">
+          <button
+            type="button"
+            onClick={onLogout}
+            aria-label="Sign out"
+            title={`Sign out (${user.email})`}
+            className={`w-full h-9 rounded-md text-[13px] font-medium text-ink-secondary hover:bg-canvas hover:text-ink flex items-center transition-colors focus-visible:outline-2 focus-visible:outline-cobalt ${
+              navCollapsed ? "justify-center px-0" : "px-2.5 gap-2.5"
+            }`}
+            data-testid="sidebar-logout-button"
+          >
+            <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {!navCollapsed && (
+              <span className="truncate">{user.name || user.email}</span>
+            )}
+          </button>
+        </div>
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
