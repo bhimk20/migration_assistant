@@ -32,6 +32,13 @@ vi.mock("@/features/estimator/api", () => ({
   fetchSamples: vi.fn(),
   fetchSample: vi.fn(),
   fetchRecommendations: vi.fn(),
+  fetchSavedApplications: vi.fn(),
+  fetchSavedApplication: vi.fn(),
+  fetchSavedApplicationByAppId: vi.fn(),
+  createSavedApplication: vi.fn(),
+  updateSavedApplication: vi.fn(),
+  upsertSavedApplicationByAppId: vi.fn(),
+  deleteSavedApplication: vi.fn(),
 }));
 
 beforeAll(() => {
@@ -97,12 +104,22 @@ describe("App shell navigation and collapsible sidebars", () => {
       files: [],
     });
     vi.mocked(estimatorApi.fetchSamples).mockResolvedValue([]);
+    vi.mocked(estimatorApi.fetchSavedApplications).mockResolvedValue([]);
   });
 
   it("moves primary nav toggle to top header, removes bottom collapse footer, and toggles cleanly", () => {
     renderApp();
 
     expect(screen.getAllByText("Migration Assistant")).toHaveLength(1);
+    expect(
+      screen.getByRole("tab", { name: "1. Dependency Analysis" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("tab", { name: "2. Discovery & Assessment" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("tab", { name: "3. Migration & Cost" }),
+    ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /^Collapse$/i }),
     ).not.toBeInTheDocument();
@@ -125,8 +142,13 @@ describe("App shell navigation and collapsible sidebars", () => {
   it("switches to estimator workspace without duplicate branding and collapses/restores ComponentSidebar", () => {
     renderApp();
 
-    fireEvent.click(screen.getByRole("tab", { name: "2. Migration & Cost" }));
+    fireEvent.click(screen.getByRole("tab", { name: "3. Migration & Cost" }));
 
+    // Switching workspaces auto-collapses the primary nav, and Header has no duplicate branding
+    expect(screen.queryByText("Migration Assistant")).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Expand navigation sidebar" }),
+    );
     // Only the primary nav shows "Migration Assistant", not Header
     expect(screen.getAllByText("Migration Assistant")).toHaveLength(1);
     expect(

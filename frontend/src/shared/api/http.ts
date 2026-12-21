@@ -74,6 +74,34 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
+export async function requestFormData<T>(
+  path: string,
+  formData: FormData,
+  init?: Omit<RequestInit, "body">,
+): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: "POST",
+    ...init,
+    body: formData,
+  });
+
+  if (!res.ok) {
+    throw await ApiError.fromResponse(res);
+  }
+
+  return (await res.json()) as T;
+}
+
+export async function requestBlob(path: string, init?: RequestInit): Promise<Blob> {
+  const res = await fetch(`${API_BASE}${path}`, init);
+
+  if (!res.ok) {
+    throw await ApiError.fromResponse(res);
+  }
+
+  return await res.blob();
+}
+
 export function checkHealth(): Promise<{ status: string }> {
   return request<{ status: string }>("/health");
 }

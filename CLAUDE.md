@@ -37,12 +37,11 @@ overrides allowed origins.
 
 ## Backend architecture
 
-Two feature packages under `backend/app/`, each owning its API, models and logic. `main.py` only
-wires routers.
+Three feature packages under `backend/app/`, each owning its API, models and logic. `main.py` wires routers and lifespan seeding.
 
 ```
 app/
-  main.py                      FastAPI app, CORS, includes both routers
+  main.py                      FastAPI app, CORS, lifespan seeding, includes all routers
   estimator/                   cost estimator (spec in -> priced result out)
     api.py                     /recommendations, /samples
     models/{spec,result}.py
@@ -56,6 +55,11 @@ app/
     config.py, records.py, store.py   shared across phases (settings, dataclasses, sqlite)
     ingest/                    phase 1: loaders, sources, normalize, matching, profile, pipeline
     <resolver|shared|classify|...>.py   later phases land as new modules here
+  assessment/                  AMIP discovery & 6R cloud assessment engine
+    api.py                     aggregates routes_{core,discovery,assessment}.py under /assessment
+    config.py, store.py        SQLite doc store (assessment.sqlite) + local blob uploads dir
+    auth.py                    JWT + RBAC (optional by default via ASSESSMENT_AUTH_REQUIRED=false)
+    engine.py, extraction.py, questionnaires.py, connectors.py, reports.py, services.py, seed.py
 ```
 
 Tests mirror it: `tests/estimator/` (fixtures in `tests/estimator/fixtures/`), `tests/dependency/`

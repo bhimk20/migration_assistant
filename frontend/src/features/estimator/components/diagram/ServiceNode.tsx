@@ -10,7 +10,7 @@ import {
 import type { ServiceFlowNode } from "./types";
 
 const CATEGORY_STRIPE_COLOR: Record<ComponentCategory, string> = {
-  "Edge & Network": "#C8102E",
+  "Edge & Network": "#1D4ED8",
   Compute: "#334155",
   Data: "#047857",
 };
@@ -37,7 +37,7 @@ function ServiceNodeComponent({ id, data, selected }: NodeProps<ServiceFlowNode>
       className={[
         "relative w-[264px] rounded-lg border bg-white text-[#141920] shadow-xs transition-shadow overflow-hidden",
         isSelected
-          ? "border-[#C8102E] ring-2 ring-[#C8102E]/25"
+          ? "border-[#1D4ED8] ring-2 ring-[#1D4ED8]/25"
           : "border-[#DDE2E9] hover:border-[#94A3B8]",
       ].join(" ")}
       style={
@@ -125,7 +125,7 @@ function ServiceNodeComponent({ id, data, selected }: NodeProps<ServiceFlowNode>
       <Handle
         type="source"
         position={sourcePosition}
-        className="!h-2.5 !w-2.5 !border-2 !border-white !bg-[#C8102E]"
+        className="!h-2.5 !w-2.5 !border-2 !border-white !bg-[#1D4ED8]"
       />
     </div>
   );

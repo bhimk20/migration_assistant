@@ -1,12 +1,22 @@
 import os
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.assessment.api import router as assessment_router
+from app.assessment.seed import seed_demo
 from app.dependency.api import router as dependency_router
 from app.estimator.api import router
 
-app = FastAPI(title="Migration Assistant")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    await seed_demo()
+    yield
+
+
+app = FastAPI(title="Migration Assistant", lifespan=lifespan)
 
 cors_origins = [
     origin.strip()
@@ -23,3 +33,4 @@ app.add_middleware(
 
 app.include_router(router)
 app.include_router(dependency_router)
+app.include_router(assessment_router)

@@ -79,7 +79,7 @@ interface NodeTypeStyle {
 
 const NODE_TYPE_STYLE_MAP: Record<string, NodeTypeStyle> = {
   "business application": {
-    accent: "#c8102e",
+    accent: "#1d4ed8",
     badgeClass: "border-cobalt/25 bg-cobalt/[0.06] text-cobalt",
     dotClass: "bg-cobalt",
     legendLabel: "Business Application",

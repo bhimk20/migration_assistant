@@ -7,10 +7,20 @@ dependencies = [
     "fastapi",
     "uvicorn",
     "pydantic>=2.12",
+    "email-validator",
     "httpx",
     "pandas",
     "openpyxl",
     "networkx",
+    "python-multipart",
+    "PyJWT",
+    "bcrypt",
+    "cryptography",
+    "reportlab",
+    "python-docx",
+    "pdfplumber",
+    "xlrd",
+    "lxml",
 ]
 
 [dependency-groups]
