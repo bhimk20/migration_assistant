@@ -6,6 +6,7 @@ import {
   BarChart3,
   Calculator,
   CheckCircle2,
+  ClipboardCheck,
   FileCode2,
   GitBranch,
   Layers,
@@ -17,6 +18,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 
+import { AssessmentWorkspace } from "@/features/assessment/components/AssessmentWorkspace";
 import { fetchApplications as fetchDependencyApplications } from "@/features/dependency/api";
 import type { LinkedArchitectureSummary } from "@/features/dependency/components/bom/BomPanel";
 import {
@@ -93,7 +95,7 @@ interface JsonModalState {
 
 export default function App() {
   const queryClient = useQueryClient();
-  const [workspaceMode, setWorkspaceMode] = useState<"dependency" | "estimator">("dependency");
+  const [workspaceMode, setWorkspaceMode] = useState<"dependency" | "assessment" | "estimator">("dependency");
   const [navCollapsed, setNavCollapsed] = useState(false);
   const [componentsSidebarCollapsed, setComponentsSidebarCollapsed] = useState(false);
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -614,9 +616,39 @@ export default function App() {
               <button
                 type="button"
                 role="tab"
+                aria-selected={workspaceMode === "assessment"}
+                aria-label="2. Discovery & Assessment"
+                title="2. Discovery & Assessment"
+                onClick={() => {
+                  setWorkspaceMode("assessment");
+                  setNavCollapsed(true);
+                }}
+                className={`relative w-full h-9 rounded-md text-[13px] flex items-center transition-colors focus-visible:outline-2 focus-visible:outline-cobalt ${
+                  navCollapsed ? "justify-center px-0" : "px-2.5 gap-2.5"
+                } ${
+                  workspaceMode === "assessment"
+                    ? "bg-cobalt/[0.06] text-cobalt font-semibold"
+                    : "text-ink-secondary font-medium hover:bg-canvas hover:text-ink"
+                }`}
+              >
+                {workspaceMode === "assessment" && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-cobalt"
+                  />
+                )}
+                <ClipboardCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {!navCollapsed && (
+                  <span className="truncate">2. Discovery &amp; Assessment</span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                role="tab"
                 aria-selected={workspaceMode === "estimator"}
-                aria-label="2. Migration & Cost"
-                title="2. Migration & Cost"
+                aria-label="3. Migration & Cost"
+                title="3. Migration & Cost"
                 onClick={() => {
                   setWorkspaceMode("estimator");
                   setNavCollapsed(true);
@@ -637,7 +669,7 @@ export default function App() {
                 )}
                 <Calculator className="h-4 w-4 shrink-0" aria-hidden="true" />
                 {!navCollapsed && (
-                  <span className="truncate">2. Migration &amp; Cost</span>
+                  <span className="truncate">3. Migration &amp; Cost</span>
                 )}
               </button>
             </div>
@@ -654,6 +686,8 @@ export default function App() {
             savedArchitecturesByAppId={savedArchitecturesByAppId}
             onEditArchitectureJson={(handoff) => void handleEditFromBom(handoff)}
           />
+        ) : workspaceMode === "assessment" ? (
+          <AssessmentWorkspace />
         ) : (
           <>
             <Header

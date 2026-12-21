@@ -613,7 +613,14 @@ describe("DependencyWorkspace", () => {
         "APM0000001",
         "us-east",
       );
-      expect(onOpenInEstimator).toHaveBeenCalledWith(spec);
+      expect(onOpenInEstimator).toHaveBeenCalledWith(
+        spec,
+        expect.objectContaining({
+          application_id: "APM0000001",
+          application_name: "Pilot Order Management",
+          region: "us-east",
+        }),
+      );
     });
   });
 

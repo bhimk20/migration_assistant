@@ -317,3 +317,4 @@ class ArchitectureStore:
                 "DELETE FROM cloud_architectures WHERE id = ?", (record_id,)
             )
             return cursor.rowcount > 0
+
