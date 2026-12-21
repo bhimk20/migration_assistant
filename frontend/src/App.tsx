@@ -167,7 +167,7 @@ function AuthenticatedApp({
   onLogout: () => void;
 }) {
   const queryClient = useQueryClient();
-  const [workspaceMode, setWorkspaceMode] = useState<"dependency" | "assessment" | "estimator">("dependency");
+  const [workspaceMode, setWorkspaceMode] = useState<"dependency" | "assessment" | "estimator">("assessment");
   const [navCollapsed, setNavCollapsed] = useState(false);
   const [componentsSidebarCollapsed, setComponentsSidebarCollapsed] = useState(false);
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -655,6 +655,7 @@ function AuthenticatedApp({
               </div>
             )}
             <div className="space-y-1" role="tablist" aria-orientation="vertical">
+              {/* Temporarily hidden: 1. Dependency Analysis & 3. Migration & Cost
               <button
                 type="button"
                 role="tab"
@@ -684,13 +685,14 @@ function AuthenticatedApp({
                   <span className="truncate">1. Dependency Analysis</span>
                 )}
               </button>
+              */}
 
               <button
                 type="button"
                 role="tab"
                 aria-selected={workspaceMode === "assessment"}
-                aria-label="2. Discovery & Assessment"
-                title="2. Discovery & Assessment"
+                aria-label="Discovery & Assessment"
+                title="Discovery & Assessment"
                 onClick={() => {
                   setWorkspaceMode("assessment");
                   setNavCollapsed(true);
@@ -711,10 +713,11 @@ function AuthenticatedApp({
                 )}
                 <ClipboardCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
                 {!navCollapsed && (
-                  <span className="truncate">2. Discovery &amp; Assessment</span>
+                  <span className="truncate">Discovery &amp; Assessment</span>
                 )}
               </button>
 
+              {/* Temporarily hidden: 3. Migration & Cost
               <button
                 type="button"
                 role="tab"
@@ -744,6 +747,7 @@ function AuthenticatedApp({
                   <span className="truncate">3. Migration &amp; Cost</span>
                 )}
               </button>
+              */}
             </div>
           </div>
         </nav>
