@@ -647,6 +647,80 @@
       </div>
     </section>
 
+    <!-- Per-Application Cost Assumption (1 App = 5 Questionnaire Pages + 10 Docs) -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm transition-colors duration-200" id="cost-estimate-card">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wide bg-emerald-100 text-emerald-700">FinOps Cost Assumption</span>
+          <h2 class="text-base font-bold mt-1" id="cost-title">Estimated Cost for 1 Application (5 Questionnaire Pages + 10 App Docs)</h2>
+        </div>
+        <span class="text-xs text-slate-500">Model: GPT-6.2 Sol (Short Context, Global) · Canada Central CAD</span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Left: Token Breakdown Table -->
+        <div class="lg:col-span-7 overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500">
+                <th class="py-2 pr-3 font-semibold">Stage (1 App)</th>
+                <th class="py-2 pr-3 font-semibold">Assumed Context &amp; Calls</th>
+                <th class="py-2 pr-3 font-semibold">Input Tokens</th>
+                <th class="py-2 font-semibold">Output Tokens</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100" id="cost-table-body">
+              <tr>
+                <td class="py-2.5 pr-3 font-semibold">Doc Ingestion<br/><span class="text-[11px] font-normal text-slate-500">(10 docs)</span></td>
+                <td class="py-2.5 pr-3 text-slate-600 cost-muted">10 calls × ~3.5K doc text + ~2.5K shared 5-page schema (9 calls hit cache)</td>
+                <td class="py-2.5 pr-3 font-mono">35K new<br/><span class="text-emerald-600">2.5K write · 22.5K cached</span></td>
+                <td class="py-2.5 font-mono">6,000<br/><span class="text-[11px] text-slate-500">(~600/doc)</span></td>
+              </tr>
+              <tr>
+                <td class="py-2.5 pr-3 font-semibold">Assessment<br/><span class="text-[11px] font-normal text-slate-500">(5 pages + info)</span></td>
+                <td class="py-2.5 pr-3 text-slate-600 cost-muted">3 parallel specialist agents sharing ~4K app snapshot (2 calls hit cache)</td>
+                <td class="py-2.5 pr-3 font-mono">4K write<br/><span class="text-emerald-600">8K cached</span></td>
+                <td class="py-2.5 font-mono">2,400<br/><span class="text-[11px] text-slate-500">(~800/agent)</span></td>
+              </tr>
+              <tr class="font-semibold">
+                <td class="py-2.5 pr-3">Total / App</td>
+                <td class="py-2.5 pr-3 text-slate-600 cost-muted">13 bounded calls total (72K input + 8.4K output)</td>
+                <td class="py-2.5 pr-3 font-mono">72,000</td>
+                <td class="py-2.5 font-mono">8,400</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Right: Cost Summary Cards -->
+        <div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 cost-subcard">
+            <div class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Single-Pass Baseline</div>
+            <div class="text-xl font-bold mt-1 text-slate-900 cost-val">~$0.25 – $0.33 CAD</div>
+            <div class="text-[11px] text-slate-500 mt-1">Cached ($0.25) vs. Uncached ($0.33)</div>
+          </div>
+
+          <div class="p-3.5 rounded-xl border border-amber-300 bg-amber-50/70 cost-subcard-highlight">
+            <div class="text-[11px] font-bold uppercase tracking-wide text-amber-800">Recommended Budget Quote</div>
+            <div class="text-xl font-bold mt-1 text-amber-700">~$1.25 – $1.50 CAD</div>
+            <div class="text-[11px] text-amber-800/80 mt-1">Per app · Includes 3–4× re-run &amp; heavy-doc buffer</div>
+          </div>
+
+          <div class="sm:col-span-2 p-3 rounded-xl border border-slate-200 bg-slate-50/70 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2 cost-subcard cost-muted">
+            <span><strong>Buffered Portfolio Quote:</strong> 100 apps ≈ <strong>$125 – $150 CAD</strong> · 1,000 apps ≈ <strong>$1,250 – $1,500 CAD</strong></span>
+            <span class="text-[11px] text-slate-500">Baseline: ~$250 – $330 / 1K apps</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Leadership Budget Caveats -->
+      <div class="mt-4 pt-3 border-t border-slate-100 grid grid-cols-1 md:grid-cols-3 gap-3 text-[11px] text-slate-600 cost-muted">
+        <div><strong>Why quote higher?</strong> Covers 2–3× architect re-runs after conflict resolution, retries, and apps with larger Confluence spaces.</div>
+        <div><strong>Long-context guard:</strong> Per-doc text caps (~12K–16K chars) prevent crossing the 272K-token Long Context tier ($5.73 / $21.48 CAD).</div>
+        <div><strong>Azure hosting separate:</strong> Figures reflect AI token spend only; Container Apps, PostgreSQL, Blob, Key Vault &amp; Private Endpoints are fixed monthly infra.</div>
+      </div>
+    </section>
+
     <!-- Executive Summary: When AI Gets Called -->
     <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm transition-colors duration-200" id="ai-triggers-card">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
@@ -1012,6 +1086,7 @@
       const legendBar = document.getElementById("legend-bar");
       const inspectorCard = document.getElementById("inspector-card");
       const foundryGuideCard = document.getElementById("foundry-guide-card");
+      const costEstimateCard = document.getElementById("cost-estimate-card");
       const aiTriggersCard = document.getElementById("ai-triggers-card");
       const filterBar = document.getElementById("filter-bar");
       const themeIcon = document.getElementById("theme-icon");
@@ -1046,6 +1121,11 @@
       foundryGuideCard.classList.toggle("bg-white", !isDark);
       foundryGuideCard.classList.toggle("border-slate-200", !isDark);
 
+      costEstimateCard.classList.toggle("bg-slate-900", isDark);
+      costEstimateCard.classList.toggle("border-slate-800", isDark);
+      costEstimateCard.classList.toggle("bg-white", !isDark);
+      costEstimateCard.classList.toggle("border-slate-200", !isDark);
+
       aiTriggersCard.classList.toggle("bg-slate-900", isDark);
       aiTriggersCard.classList.toggle("border-slate-800", isDark);
       aiTriggersCard.classList.toggle("bg-white", !isDark);
@@ -1060,8 +1140,24 @@
       document.getElementById("ins-title").classList.toggle("text-slate-900", !isDark);
       document.getElementById("guide-title").classList.toggle("text-white", isDark);
       document.getElementById("guide-title").classList.toggle("text-slate-900", !isDark);
+      document.getElementById("cost-title").classList.toggle("text-white", isDark);
+      document.getElementById("cost-title").classList.toggle("text-slate-900", !isDark);
       document.getElementById("triggers-title").classList.toggle("text-white", isDark);
       document.getElementById("triggers-title").classList.toggle("text-slate-900", !isDark);
+      document.querySelectorAll(".cost-muted").forEach(el => {
+        el.classList.toggle("text-slate-300", isDark);
+        el.classList.toggle("text-slate-600", !isDark);
+      });
+      document.querySelectorAll(".cost-val").forEach(el => {
+        el.classList.toggle("text-white", isDark);
+        el.classList.toggle("text-slate-900", !isDark);
+      });
+      document.querySelectorAll(".cost-subcard").forEach(el => {
+        el.classList.toggle("bg-slate-800/70", isDark);
+        el.classList.toggle("border-slate-700", isDark);
+        el.classList.toggle("bg-slate-50/70", !isDark);
+        el.classList.toggle("border-slate-200", !isDark);
+      });
       document.getElementById("ins-desc").classList.toggle("text-slate-300", isDark);
       document.getElementById("ins-sec").classList.toggle("text-slate-300", isDark);
       document.getElementById("ins-local").classList.toggle("text-slate-300", isDark);
