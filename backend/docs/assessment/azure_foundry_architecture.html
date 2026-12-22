@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Azure Services Architecture — Discover &amp; Assessment (AMIP)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    /* Smooth transitions for interactive SVG highlighting */
+    .arch-node {
+      cursor: pointer;
+      transition: opacity 0.2s ease, transform 0.15s ease, filter 0.2s ease;
+    }
+    .arch-node:hover .node-card {
+      filter: drop-shadow(0 8px 16px rgba(15, 23, 42, 0.14));
+    }
+    .arch-node.dimmed {
+      opacity: 0.24;
+    }
+    .arch-node.active .node-card {
+      stroke-width: 2.5px;
+      filter: drop-shadow(0 0 0 4px rgba(0, 120, 212, 0.22));
+    }
+
+    .conn-group {
+      transition: opacity 0.2s ease;
+    }
+    .conn-group.dimmed {
+      opacity: 0.12;
+    }
+    .conn-group.active .conn-path {
+      stroke-width: 2.8px;
+      filter: drop-shadow(0 0 4px rgba(0, 120, 212, 0.35));
+    }
+    .conn-group.active .conn-flow {
+      stroke-dasharray: 6 6;
+      animation: flowDash 0.9s linear infinite;
+    }
+
+    @keyframes flowDash {
+      from { stroke-dashoffset: 24; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    /* Dark theme overrides for SVG canvas */
+    .dark-canvas {
+      background-color: #0b1120;
+      color: #f1f5f9;
+    }
+    .dark-canvas .svg-bg { fill: #0f172a; }
+    .dark-canvas .zone-bg-sub { fill: rgba(15, 23, 42, 0.7); stroke: #38bdf8; }
+    .dark-canvas .zone-bg-vnet { fill: rgba(2, 132, 199, 0.08); stroke: #38bdf8; }
+    .dark-canvas .zone-bg-ai { fill: rgba(124, 58, 237, 0.1); stroke: #a78bfa; }
+    .dark-canvas .zone-bg-data { fill: rgba(217, 119, 6, 0.08); stroke: #fbbf24; }
+    .dark-canvas .zone-bg-ext { fill: rgba(225, 29, 72, 0.08); stroke: #fb7185; }
+    .dark-canvas .node-card { fill: #1e293b; stroke: #334155; }
+    .dark-canvas .node-title { fill: #f8fafc; }
+    .dark-canvas .node-sub { fill: #94a3b8; }
+    .dark-canvas .label-pill { fill: #0f172a; stroke: #334155; }
+    .dark-canvas .label-text { fill: #cbd5e1; }
+    .dark-canvas .zone-label { fill: #e2e8f0; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col transition-colors duration-200" id="app-body">
+
+  <!-- Top Header & Controls -->
+  <header class="bg-white border-b border-slate-200 px-4 sm:px-6 py-3.5 sticky top-0 z-20 transition-colors duration-200" id="app-header">
+    <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- Azure Logo Mark -->
+        <div class="w-9 h-9 rounded-xl bg-sky-600 flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M13.05 4.24L6.56 18.05a.5.5 0 00.45.71h4.18a.5.5 0 00.46-.3l1.73-4.14 3.55 4.26a.5.5 0 00.38.18h4.24a.5.5 0 00.4-.8L13.9 4.2a.5.5 0 00-.85.04zM5.2 17.56L10.3 7.5a.4.4 0 00-.68-.42L2.35 16.9a.5.5 0 00.4.8h2.02a.5.5 0 00.43-.14z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight" id="header-title">
+            Azure Services Architecture — Discover &amp; Assessment (AMIP)
+          </h1>
+          <p class="text-xs text-slate-500" id="header-sub">
+            Click any Azure service to trace its connections, protocols, and security boundaries
+          </p>
+        </div>
+      </div>
+
+      <!-- Toolbar: Filters + Theme + Export -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Connection Filter Pills -->
+        <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-medium" id="filter-bar">
+          <button data-filter="all" class="filter-btn px-2.5 py-1.5 rounded-lg bg-sky-600 text-white shadow-sm transition">All</button>
+          <button data-filter="edge" class="filter-btn px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">Edge &amp; Auth</button>
+          <button data-filter="discovery" class="filter-btn px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">Discovery</button>
+          <button data-filter="ai" class="filter-btn px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">AI Foundry</button>
+          <button data-filter="data" class="filter-btn px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">Data &amp; Ops</button>
+        </div>
+
+        <!-- Theme Toggle -->
+        <button id="theme-toggle" class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1.5 transition" title="Toggle Light/Dark Mode">
+          <span id="theme-icon">🌙</span>
+          <span id="theme-text" class="hidden sm:inline">Dark</span>
+        </button>
+
+        <!-- Export SVG -->
+        <button id="export-svg" class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
+          <span>SVG</span>
+        </button>
+
+        <!-- Export PNG -->
+        <button id="export-png" class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          <span>PNG</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto p-3 sm:p-5 flex flex-col gap-4">
+
+    <!-- Toast Notification (replaces alert) -->
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg border border-slate-700"></div>
+
+    <!-- Diagram Container -->
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col transition-colors duration-200" id="diagram-card">
+      <!-- Legend Bar -->
+      <div class="px-4 py-2.5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2 text-xs" id="legend-bar">
+        <div class="flex flex-wrap items-center gap-4 text-slate-600" id="legend-items">
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-0.5 bg-sky-600 inline-block"></span>HTTPS / REST API</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-0.5 bg-emerald-600 inline-block"></span>Identity &amp; Secrets</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-0.5 bg-violet-600 inline-block"></span>AI Foundry (Private Endpoint)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-0.5 bg-amber-600 inline-block"></span>Data &amp; Storage</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-0.5 bg-rose-600 inline-block"></span>External Read-Only</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-0.5 border-t-2 border-dashed border-blue-500 inline-block"></span>Telemetry</span>
+        </div>
+        <button id="reset-selection" class="hidden text-sky-600 hover:underline font-semibold">Reset selection</button>
+      </div>
+
+      <!-- Responsive SVG Architecture Diagram -->
+      <div class="w-full overflow-x-auto p-2 sm:p-4 flex justify-center">
+        <svg id="arch-svg" viewBox="0 0 1360 880" class="w-full max-w-[1360px] h-auto select-none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <!-- Subtle dot grid pattern -->
+            <pattern id="dot-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="2" r="1" fill="#cbd5e1" opacity="0.45" />
+            </pattern>
+
+            <!-- Arrowhead Markers -->
+            <marker id="arrow-sky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7" />
+            </marker>
+            <marker id="arrow-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669" />
+            </marker>
+            <marker id="arrow-violet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed" />
+            </marker>
+            <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706" />
+            </marker>
+            <marker id="arrow-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48" />
+            </marker>
+            <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb" />
+            </marker>
+
+            <!-- Card Drop Shadow -->
+            <filter id="card-shadow" x="-10%" y="-10%" width="120%" height="125%">
+              <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.06"/>
+            </filter>
+          </defs>
+
+          <!-- Canvas Background -->
+          <rect width="1360" height="880" rx="14" fill="#ffffff" class="svg-bg" />
+          <rect width="1360" height="880" rx="14" fill="url(#dot-grid)" />
+
+          <!-- ========================================================= -->
+          <!-- ARCHITECTURAL BOUNDARIES (ZONES)                          -->
+          <!-- ========================================================= -->
+
+          <!-- 1. Azure Subscription Outer Boundary -->
+          <g id="zone-subscription">
+            <rect x="220" y="24" width="855" height="832" rx="16" fill="#f8fafc" fill-opacity="0.72" stroke="#0078d4" stroke-width="1.8" stroke-dasharray="8 5" class="zone-bg-sub" />
+            <rect x="236" y="13" width="318" height="22" rx="6" fill="#0078d4" />
+            <text x="248" y="28" fill="#ffffff" font-size="11" font-weight="700" letter-spacing="0.03em">AZURE SUBSCRIPTION · DISCOVER &amp; ASSESSMENT</text>
+          </g>
+
+          <!-- 2. Azure VNet - Private App Subnet -->
+          <g id="zone-vnet">
+            <rect x="246" y="232" width="440" height="202" rx="14" fill="#e0f2fe" fill-opacity="0.32" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="6 4" class="zone-bg-vnet" />
+            <text x="262" y="253" fill="#0369a1" font-size="11" font-weight="700" letter-spacing="0.04em" class="zone-label">AZURE VIRTUAL NETWORK · PRIVATE APP SUBNET</text>
+          </g>
+
+          <!-- 3. Azure AI Foundry Boundary (Elaborated 4-Service Stack) -->
+          <g id="zone-foundry">
+            <rect x="714" y="232" width="340" height="414" rx="14" fill="#f5f3ff" fill-opacity="0.65" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="6 4" class="zone-bg-ai" />
+            <text x="730" y="253" fill="#6d28d9" font-size="11" font-weight="700" letter-spacing="0.04em" class="zone-label">AZURE AI FOUNDRY · PRIVATE ENDPOINT</text>
+            <text x="730" y="637" fill="#7c3aed" font-size="9.5" font-weight="600" opacity="0.9">No model training on data · Stateless · ZDR (ContentLogging=false)</text>
+          </g>
+
+          <!-- 4. Data, Storage & Observability Boundary -->
+          <g id="zone-data">
+            <rect x="246" y="676" width="808" height="160" rx="14" fill="#fffbeb" fill-opacity="0.5" stroke="#d97706" stroke-width="1.5" stroke-dasharray="6 4" class="zone-bg-data" />
+            <text x="262" y="697" fill="#b45309" font-size="11" font-weight="700" letter-spacing="0.04em" class="zone-label">DATA, STORAGE &amp; OBSERVABILITY · PRIVATE ENDPOINTS</text>
+          </g>
+
+          <!-- 5. External Discovery Sources Boundary -->
+          <g id="zone-external">
+            <rect x="1102" y="128" width="232" height="306" rx="14" fill="#fff1f2" fill-opacity="0.55" stroke="#e11d48" stroke-width="1.5" stroke-dasharray="6 4" class="zone-bg-ext" />
+            <text x="1118" y="149" fill="#be123c" font-size="11" font-weight="700" letter-spacing="0.04em" class="zone-label">EXTERNAL SOURCES (READ-ONLY)</text>
+          </g>
+
+          <!-- ========================================================= -->
+          <!-- CONNECTOR LINES (PLANAR, ZERO CROSSINGS)                  -->
+          <!-- ========================================================= -->
+          <g id="connections-layer">
+
+            <!-- C1: Users -> Static Web Apps -->
+            <g class="conn-group" data-from="users" data-to="swa" data-cat="edge">
+              <path class="conn-path conn-flow" d="M 184 128 L 316 128" fill="none" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow-sky)" />
+              <rect x="206" y="111" width="88" height="18" rx="9" fill="#ffffff" stroke="#bae6fd" class="label-pill" />
+              <text x="250" y="123" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0369a1" class="label-text">HTTPS / TLS 1.3</text>
+            </g>
+
+            <!-- C2: Users <-> Entra ID -->
+            <g class="conn-group" data-from="users" data-to="entra" data-cat="edge">
+              <path class="conn-path conn-flow" d="M 108 176 L 108 294" fill="none" stroke="#059669" stroke-width="2" marker-start="url(#arrow-emerald)" marker-end="url(#arrow-emerald)" />
+              <rect x="64" y="224" width="88" height="18" rx="9" fill="#ffffff" stroke="#a7f3d0" class="label-pill" />
+              <text x="108" y="236" text-anchor="middle" font-size="9.5" font-weight="600" fill="#047857" class="label-text">OIDC SSO Login</text>
+            </g>
+
+            <!-- C3: Static Web Apps -> Container Apps -->
+            <g class="conn-group" data-from="swa" data-to="aca" data-cat="edge">
+              <path class="conn-path conn-flow" d="M 372 176 L 372 274" fill="none" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow-sky)" />
+              <rect x="294" y="196" width="156" height="19" rx="9" fill="#ffffff" stroke="#bae6fd" class="label-pill" />
+              <text x="372" y="209" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0369a1" class="label-text">REST /api/assessment/* · JWT</text>
+            </g>
+
+            <!-- C4: Container Apps -> Entra ID -->
+            <g class="conn-group" data-from="aca" data-to="entra" data-cat="edge">
+              <path class="conn-path conn-flow" d="M 264 348 L 188 348" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#arrow-emerald)" />
+              <rect x="188" y="324" width="76" height="18" rx="9" fill="#ffffff" stroke="#a7f3d0" class="label-pill" />
+              <text x="226" y="336" text-anchor="middle" font-size="9" font-weight="600" fill="#047857" class="label-text">Managed ID</text>
+            </g>
+
+            <!-- C5: Container Apps -> Key Vault -->
+            <g class="conn-group" data-from="aca" data-to="kv" data-cat="edge">
+              <path class="conn-path conn-flow" d="M 480 348 L 524 348" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#arrow-emerald)" />
+              <rect x="478" y="324" width="48" height="18" rx="9" fill="#ffffff" stroke="#a7f3d0" class="label-pill" />
+              <text x="502" y="336" text-anchor="middle" font-size="9" font-weight="600" fill="#047857" class="label-text">Secrets</text>
+            </g>
+
+            <!-- C6: Container Apps -> Confluence (Routed cleanly over VNet & Foundry) -->
+            <g class="conn-group" data-from="aca" data-to="confluence" data-cat="discovery">
+              <path class="conn-path conn-flow" d="M 444 276 L 444 204 Q 444 196 452 196 L 1080 196 Q 1088 196 1088 204 L 1088 214 Q 1088 222 1096 222 L 1120 222" fill="none" stroke="#e11d48" stroke-width="2" marker-end="url(#arrow-rose)" />
+              <rect x="706" y="186" width="144" height="19" rx="9" fill="#ffffff" stroke="#fecdd3" class="label-pill" />
+              <text x="778" y="199" text-anchor="middle" font-size="9.5" font-weight="600" fill="#be123c" class="label-text">REST API v1 (Pages/Files)</text>
+            </g>
+
+            <!-- C7: Container Apps -> SharePoint (Branching outside Subscription right edge) -->
+            <g class="conn-group" data-from="aca" data-to="sharepoint" data-cat="discovery">
+              <path class="conn-path conn-flow" d="M 444 276 L 444 204 Q 444 196 452 196 L 1080 196 Q 1088 196 1088 204 L 1088 350 Q 1088 358 1096 358 L 1120 358" fill="none" stroke="#e11d48" stroke-width="2" marker-end="url(#arrow-rose)" />
+              <rect x="1020" y="348" width="90" height="19" rx="9" fill="#ffffff" stroke="#fecdd3" class="label-pill" />
+              <text x="1065" y="361" text-anchor="middle" font-size="9.5" font-weight="600" fill="#be123c" class="label-text">MS Graph API</text>
+            </g>
+
+            <!-- C8: Container Apps -> AI Content Safety (Private Endpoint + Entra RBAC) -->
+            <g class="conn-group" data-from="aca" data-to="safety" data-cat="ai">
+              <path class="conn-path conn-flow" d="M 464 414 L 464 460 Q 464 468 472 468 L 692 468 Q 700 468 700 460 L 700 397 Q 700 389 708 389 L 726 389" fill="none" stroke="#7c3aed" stroke-width="2.2" marker-end="url(#arrow-violet)" />
+              <rect x="498" y="458" width="180" height="19" rx="9" fill="#ffffff" stroke="#ddd6fe" class="label-pill" />
+              <text x="588" y="471" text-anchor="middle" font-size="9.5" font-weight="600" fill="#6d28d9" class="label-text">Private Endpoint · Managed ID</text>
+            </g>
+
+            <!-- C9a: AI Content Safety -> Model Router & Inference -->
+            <g class="conn-group" data-from="safety" data-to="foundry" data-cat="ai">
+              <path class="conn-path conn-flow" d="M 884 426 L 884 452" fill="none" stroke="#7c3aed" stroke-width="2.2" marker-end="url(#arrow-violet)" />
+              <rect x="896" y="430" width="96" height="18" rx="9" fill="#ffffff" stroke="#ddd6fe" class="label-pill" />
+              <text x="944" y="442" text-anchor="middle" font-size="9" font-weight="600" fill="#6d28d9" class="label-text">Screened JSON</text>
+            </g>
+
+            <!-- C9b: Model Router & Inference -> Foundry Evaluations & Tracing -->
+            <g class="conn-group" data-from="foundry" data-to="evals" data-cat="ai">
+              <path class="conn-path conn-flow" d="M 884 542 L 884 556" fill="none" stroke="#7c3aed" stroke-width="2" marker-end="url(#arrow-violet)" />
+            </g>
+
+            <!-- C10: Container Apps -> PostgreSQL / Cosmos DB -->
+            <g class="conn-group" data-from="aca" data-to="db" data-cat="data">
+              <path class="conn-path conn-flow" d="M 340 414 L 340 708" fill="none" stroke="#d97706" stroke-width="2" marker-end="url(#arrow-amber)" />
+              <rect x="278" y="556" width="124" height="19" rx="9" fill="#ffffff" stroke="#fde68a" class="label-pill" />
+              <text x="340" y="569" text-anchor="middle" font-size="9.5" font-weight="600" fill="#b45309" class="label-text">Apps, Runs &amp; Audit</text>
+            </g>
+
+            <!-- C11: Container Apps -> Blob Storage -->
+            <g class="conn-group" data-from="aca" data-to="blob" data-cat="data">
+              <path class="conn-path conn-flow" d="M 396 414 L 396 592 Q 396 600 404 600 L 624 600 Q 632 600 632 608 L 632 708" fill="none" stroke="#d97706" stroke-width="2" marker-end="url(#arrow-amber)" />
+              <rect x="458" y="590" width="116" height="19" rx="9" fill="#ffffff" stroke="#fde68a" class="label-pill" />
+              <text x="516" y="603" text-anchor="middle" font-size="9.5" font-weight="600" fill="#b45309" class="label-text">Raw Docs &amp; HTML</text>
+            </g>
+
+            <!-- C12: Container Apps -> Azure Monitor -->
+            <g class="conn-group" data-from="aca" data-to="monitor" data-cat="data">
+              <path class="conn-path conn-flow" d="M 430 414 L 430 546 Q 430 554 438 554 L 688 554 Q 696 554 696 562 L 696 650 Q 696 658 704 658 L 812 658 Q 820 658 820 666 L 820 708" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrow-blue)" />
+              <rect x="498" y="544" width="132" height="19" rx="9" fill="#ffffff" stroke="#bfdbfe" class="label-pill" />
+              <text x="564" y="557" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1d4ed8" class="label-text">App Logs &amp; Telemetry</text>
+            </g>
+
+            <!-- C13: Foundry Evaluations & Tracing -> Azure Monitor -->
+            <g class="conn-group" data-from="evals" data-to="monitor" data-cat="ai">
+              <path class="conn-path conn-flow" d="M 920 622 L 920 708" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrow-blue)" />
+              <rect x="854" y="655" width="132" height="19" rx="9" fill="#ffffff" stroke="#bfdbfe" class="label-pill" />
+              <text x="920" y="668" text-anchor="middle" font-size="9" font-weight="600" fill="#1d4ed8" class="label-text">OTel · Tokens &amp; Latency</text>
+            </g>
+          </g>
+
+          <!-- ========================================================= -->
+          <!-- SERVICE NODES WITH AZURE-STYLE ICONOGRAPHY                -->
+          <!-- ========================================================= -->
+
+          <!-- NODE: Users / Architects -->
+          <g class="arch-node" data-id="users" transform="translate(32, 80)">
+            <rect class="node-card" width="152" height="96" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#card-shadow)" />
+            <rect width="152" height="5" rx="2.5" fill="#0284c7" />
+            <!-- Users Icon -->
+            <g transform="translate(14, 18)">
+              <rect width="34" height="34" rx="8" fill="#e0f2fe" />
+              <path d="M17 16a4 4 0 100-8 4 4 0 000 8zm-7 9a7 7 0 0114 0v1H10v-1z" fill="#0284c7" />
+            </g>
+            <text x="58" y="33" font-size="12" font-weight="700" fill="#0f172a" class="node-title">Users</text>
+            <text x="58" y="48" font-size="10" fill="#64748b" class="node-sub">Architects &amp; Admins</text>
+            <text x="14" y="76" font-size="9.5" fill="#64748b" class="node-sub">Browser · Discovery &amp; Review</text>
+          </g>
+
+          <!-- NODE: Microsoft Entra ID -->
+          <g class="arch-node" data-id="entra" transform="translate(32, 298)">
+            <rect class="node-card" width="152" height="104" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#card-shadow)" />
+            <rect width="152" height="5" rx="2.5" fill="#059669" />
+            <!-- Entra ID Diamond Icon -->
+            <g transform="translate(14, 18)">
+              <rect width="34" height="34" rx="8" fill="#d1fae5" />
+              <path d="M17 7l10 10-10 10L7 17 17 7zm0 5l-5 5 5 5 5-5-5-5z" fill="#059669" />
+            </g>
+            <text x="56" y="33" font-size="11.5" font-weight="700" fill="#0f172a" class="node-title">Entra ID</text>
+            <text x="56" y="48" font-size="9.5" fill="#64748b" class="node-sub">Identity &amp; RBAC</text>
+            <text x="14" y="72" font-size="9.5" fill="#64748b" class="node-sub">User SSO (OIDC) &amp;</text>
+            <text x="14" y="86" font-size="9.5" fill="#64748b" class="node-sub">Managed Identity / SP</text>
+          </g>
+
+          <!-- NODE: Azure Static Web Apps -->
+          <g class="arch-node" data-id="swa" transform="translate(320, 80)">
+            <rect class="node-card" width="212" height="96" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#card-shadow)" />
+            <rect width="212" height="5" rx="2.5" fill="#0284c7" />
+            <!-- SWA Globe/Code Icon -->
+            <g transform="translate(14, 18)">
+              <rect width="36" height="36" rx="8" fill="#e0f2fe" />
+              <path d="M13 13l-4 5 4 5m10-10l4 5-4 5m-3-12l-4 14" stroke="#0284c7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+            </g>
+            <text x="60" y="33" font-size="12" font-weight="700" fill="#0f172a" class="node-title">Azure Static Web Apps</text>
+            <text x="60" y="48" font-size="10" fill="#64748b" class="node-sub">Frontend Hosting</text>
+            <text x="14" y="76" font-size="9.5" fill="#64748b" class="node-sub">React 19 + Vite SPA · Assessment UI</text>
+          </g>
+
+          <!-- NODE: Azure Container Apps (Core Hub) -->
+          <g class="arch-node" data-id="aca" transform="translate(264, 276)">
+            <rect class="node-card" width="216" height="138" rx="12" fill="#ffffff" stroke="#0284c7" stroke-width="2" filter="url(#card-shadow)" />
+            <rect width="216" height="6" rx="3" fill="#0284c7" />
+            <!-- Container Apps Cube Icon -->
+            <g transform="translate(14, 18)">
+              <rect width="38" height="38" rx="9" fill="#e0f2fe" />
+              <path d="M19 8l10 5.5v11L19 30 9 24.5v-11L19 8zm0 2.6L11.5 15 19 19.2 26.5 15 19 10.6z" fill="#0284c7" />
+            </g>
+            <text x="62" y="33" font-size="12.5" font-weight="700" fill="#0f172a" class="node-title">Azure Container Apps</text>
+            <text x="62" y="49" font-size="10" font-weight="600" fill="#0284c7">FastAPI Backend Runtime</text>
+            <line x1="14" y1="68" x2="202" y2="68" stroke="#e2e8f0" stroke-width="1" />
+            <text x="14" y="85" font-size="9.5" fill="#475569" class="node-sub">• Deterministic 7-Agent Rule Engine</text>
+            <text x="14" y="101" font-size="9.5" fill="#475569" class="node-sub">• Foundry AI Agents &amp; Doc Parser</text>
+            <text x="14" y="117" font-size="9.5" fill="#475569" class="node-sub">• Confluence / SharePoint Connectors</text>
+          </g>
+
+          <!-- NODE: Azure Key Vault -->
+          <g class="arch-node" data-id="kv" transform="translate(528, 290)">
+            <rect class="node-card" width="142" height="112" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#card-shadow)" />
+            <rect width="142" height="5" rx="2.5" fill="#059669" />
+            <!-- Key Vault Key Icon -->
+            <g transform="translate(14, 16)">
+              <rect width="34" height="34" rx="8" fill="#d1fae5" />
+              <path d="M21 10a5 5 0 10-3.5 8.5L11 25h3v-2h2v-2h2l1.2-1.2A5 5 0 0021 10zm0 3a2 2 0 110 4 2 2 0 010-4z" fill="#059669" />
+            </g>
+            <text x="55" y="31" font-size="11.5" font-weight="700" fill="#0f172a" class="node-title">Key Vault</text>
+            <text x="55" y="45" font-size="9.5" fill="#64748b" class="node-sub">Secrets &amp; CMK</text>
+            <text x="14" y="70" font-size="9.5" fill="#64748b" class="node-sub">CMK Encryption,</text>
+            <text x="14" y="84" font-size="9.5" fill="#64748b" class="node-sub">Fernet Key &amp; PATs</text>
+          </g>
+
+          <!-- NODE: Foundry Resource & Project (Governance & ZDR Control Plane) -->
+          <g class="arch-node" data-id="foundry-hub" transform="translate(730, 266)">
+            <rect class="node-card" width="308" height="70" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#card-shadow)" />
+            <rect width="308" height="4.5" rx="2.25" fill="#7c3aed" />
+            <!-- Governance Layers Icon -->
+            <g transform="translate(12, 16)">
+              <rect width="32" height="32" rx="8" fill="#ede9fe" />
+              <path d="M16 8l10 5-10 5-10-5 10-5zm-10 9l10 5 10-5m-10 4l10 5-10 5-10-5" stroke="#7c3aed" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+            </g>
+            <text x="52" y="29" font-size="11" font-weight="700" fill="#0f172a" class="node-title">Foundry Resource &amp; Project</text>
+            <text x="52" y="43" font-size="9" fill="#7c3aed" font-weight="600">RBAC · Quotas · Data Zone · ZDR</text>
+            <text x="52" y="57" font-size="9" fill="#64748b" class="node-sub">ContentLogging=false · Managed Identity</text>
+          </g>
+
+          <!-- NODE: Azure AI Content Safety & Prompt Shields -->
+          <g class="arch-node" data-id="safety" transform="translate(730, 352)">
+            <rect class="node-card" width="308" height="74" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#card-shadow)" />
+            <rect width="308" height="4.5" rx="2.25" fill="#7c3aed" />
+            <!-- Shield Icon -->
+            <g transform="translate(12, 18)">
+              <rect width="32" height="32" rx="8" fill="#ede9fe" />
+              <path d="M16 6l8.5 3.8v5.5c0 5-3.5 9.6-8.5 11-5-1.4-8.5-6-8.5-11V9.8L16 6zm-1 12.2l4.8-4.8-1.3-1.3-3.5 3.5-1.5-1.5-1.3 1.3 2.8 2.8z" fill="#7c3aed" />
+            </g>
+            <text x="52" y="30" font-size="11" font-weight="700" fill="#0f172a" class="node-title">AI Content Safety &amp; Prompt Shields</text>
+            <text x="52" y="45" font-size="9" fill="#7c3aed" font-weight="600">Real-Time Guardrails (Stateless)</text>
+            <text x="52" y="60" font-size="9" fill="#64748b" class="node-sub">Blocks indirect prompt injection in docs</text>
+          </g>
+
+          <!-- NODE: Model Router & Serverless Inference (Cheap 2026 Models) -->
+          <g class="arch-node" data-id="foundry" transform="translate(730, 454)">
+            <rect class="node-card" width="308" height="88" rx="12" fill="#ffffff" stroke="#7c3aed" stroke-width="1.8" filter="url(#card-shadow)" />
+            <rect width="308" height="5" rx="2.5" fill="#7c3aed" />
+            <!-- AI Sparkle/Router Icon -->
+            <g transform="translate(12, 16)">
+              <rect width="34" height="34" rx="8" fill="#ede9fe" />
+              <path d="M17 6l2.4 6L25 14.5 19.4 17 17 23l-2.4-6L9 14.5 14.6 12 17 6zm7.5 14l1.1 2.6L28 23.7l-2.4 1.1-1.1 2.6-1.1-2.6-2.4-1.1 2.4-1.1 1.1-2.6z" fill="#7c3aed" />
+            </g>
+            <text x="54" y="30" font-size="11" font-weight="700" fill="#0f172a" class="node-title">Model Router &amp; Serverless Inference</text>
+            <text x="54" y="45" font-size="9" fill="#7c3aed" font-weight="600">GPT-6.2 Sol (Global · Short &amp; Long)</text>
+            <text x="14" y="65" font-size="9" fill="#64748b" class="node-sub">• $2.87 / $14.32 CAD per 1M (Short)</text>
+            <text x="14" y="79" font-size="9" fill="#64748b" class="node-sub">• Cached Input $0.15 CAD · No Batch API</text>
+          </g>
+
+          <!-- NODE: Foundry Evaluations & Tracing -->
+          <g class="arch-node" data-id="evals" transform="translate(730, 558)">
+            <rect class="node-card" width="308" height="64" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#card-shadow)" />
+            <rect width="308" height="4.5" rx="2.25" fill="#7c3aed" />
+            <!-- Check/Chart Icon -->
+            <g transform="translate(12, 15)">
+              <rect width="32" height="32" rx="8" fill="#ede9fe" />
+              <path d="M9 22h14M11 19v-5m5 5V10m5 9v-8" stroke="#7c3aed" stroke-width="2" stroke-linecap="round" fill="none" />
+            </g>
+            <text x="52" y="29" font-size="11" font-weight="700" fill="#0f172a" class="node-title">Foundry Evaluations &amp; Tracing</text>
+            <text x="52" y="45" font-size="9" fill="#64748b" class="node-sub">Groundedness, JSON checks &amp; token budgets</text>
+          </g>
+
+          <!-- NODE: Azure Database for PostgreSQL / Cosmos DB -->
+          <g class="arch-node" data-id="db" transform="translate(264, 712)">
+            <rect class="node-card" width="226" height="108" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#card-shadow)" />
+            <rect width="226" height="5" rx="2.5" fill="#d97706" />
+            <!-- Database Cylinder Icon -->
+            <g transform="translate(14, 16)">
+              <rect width="34" height="34" rx="8" fill="#fef3c7" />
+              <path d="M17 8c5 0 9 1.6 9 3.5S22 15 17 15s-9-1.6-9-3.5S12 8 17 8zm-9 6.5c0 1.9 4 3.5 9 3.5s9-1.6 9-3.5V19c0 1.9-4 3.5-9 3.5s-9-1.6-9-3.5v-4.5zm0 7c0 1.9 4 3.5 9 3.5s9-1.6 9-3.5V25c0 1.9-4 3.5-9 3.5s-9-1.6-9-3.5v-3.5z" fill="#d97706" />
+            </g>
+            <text x="56" y="30" font-size="11.5" font-weight="700" fill="#0f172a" class="node-title">PostgreSQL / Cosmos DB</text>
+            <text x="56" y="45" font-size="9.5" fill="#64748b" class="node-sub">Operational Store</text>
+            <text x="14" y="72" font-size="9.5" fill="#64748b" class="node-sub">Apps, Answers, Extractions, Audit</text>
+            <text x="14" y="88" font-size="9" fill="#b45309" font-weight="600">Local dev: assessment.sqlite</text>
+          </g>
+
+          <!-- NODE: Azure Blob Storage -->
+          <g class="arch-node" data-id="blob" transform="translate(522, 712)">
+            <rect class="node-card" width="220" height="108" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#card-shadow)" />
+            <rect width="220" height="5" rx="2.5" fill="#d97706" />
+            <!-- Blob Storage Icon -->
+            <g transform="translate(14, 16)">
+              <rect width="34" height="34" rx="8" fill="#fef3c7" />
+              <rect x="8" y="9" width="18" height="4" rx="1" fill="#d97706" />
+              <rect x="8" y="15" width="8" height="10" rx="1.5" fill="#d97706" />
+              <rect x="18" y="15" width="8" height="10" rx="1.5" fill="#f59e0b" />
+            </g>
+            <text x="56" y="30" font-size="11.5" font-weight="700" fill="#0f172a" class="node-title">Azure Blob Storage</text>
+            <text x="56" y="45" font-size="9.5" fill="#64748b" class="node-sub">Document Store</text>
+            <text x="14" y="72" font-size="9.5" fill="#64748b" class="node-sub">PDFs, DOCX, XLSX, HTML Snapshots</text>
+            <text x="14" y="88" font-size="9" fill="#b45309" font-weight="600">Local dev: assessment_uploads/</text>
+          </g>
+
+          <!-- NODE: Azure Monitor & App Insights -->
+          <g class="arch-node" data-id="monitor" transform="translate(774, 712)">
+            <rect class="node-card" width="260" height="108" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#card-shadow)" />
+            <rect width="260" height="5" rx="2.5" fill="#2563eb" />
+            <!-- Monitor Pulse Icon -->
+            <g transform="translate(14, 16)">
+              <rect width="34" height="34" rx="8" fill="#dbeafe" />
+              <path d="M7 18h5l3-7 4 13 3-6h5" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+            </g>
+            <text x="56" y="30" font-size="11.5" font-weight="700" fill="#0f172a" class="node-title">Azure Monitor</text>
+            <text x="56" y="45" font-size="9.5" fill="#64748b" class="node-sub">&amp; Application Insights</text>
+            <text x="14" y="72" font-size="9.5" fill="#64748b" class="node-sub">Token Spend, Model Latency, Eval Scores</text>
+            <text x="14" y="88" font-size="9.5" fill="#64748b" class="node-sub">&amp; Fallback Alerts (No Raw Prompts Logged)</text>
+          </g>
+
+          <!-- NODE: Confluence (External) -->
+          <g class="arch-node" data-id="confluence" transform="translate(1122, 168)">
+            <rect class="node-card" width="192" height="108" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#card-shadow)" />
+            <rect width="192" height="5" rx="2.5" fill="#e11d48" />
+            <!-- Wiki Icon -->
+            <g transform="translate(14, 16)">
+              <rect width="34" height="34" rx="8" fill="#ffe4e6" />
+              <path d="M10 11h14v3H10v-3zm0 6h14v3H10v-3zm0 6h9v3h-9v-3z" fill="#e11d48" />
+            </g>
+            <text x="56" y="30" font-size="11.5" font-weight="700" fill="#0f172a" class="node-title">Confluence</text>
+            <text x="56" y="45" font-size="9.5" fill="#64748b" class="node-sub">Wiki Connector</text>
+            <text x="14" y="72" font-size="9.5" fill="#64748b" class="node-sub">Cloud / Data Center /</text>
+            <text x="14" y="86" font-size="9.5" fill="#64748b" class="node-sub">Synthetic Demo Wiki</text>
+          </g>
+
+          <!-- NODE: SharePoint Online (External) -->
+          <g class="arch-node" data-id="sharepoint" transform="translate(1122, 304)">
+            <rect class="node-card" width="192" height="108" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#card-shadow)" />
+            <rect width="192" height="5" rx="2.5" fill="#e11d48" />
+            <!-- SharePoint Document Icon -->
+            <g transform="translate(14, 16)">
+              <rect width="34" height="34" rx="8" fill="#ffe4e6" />
+              <path d="M12 8h8l5 5v13a1 1 0 01-1 1H12a1 1 0 01-1-1V9a1 1 0 011-1zm7 1.5V14h4.5L19 9.5z" fill="#e11d48" />
+            </g>
+            <text x="56" y="30" font-size="11.5" font-weight="700" fill="#0f172a" class="node-title">SharePoint Online</text>
+            <text x="56" y="45" font-size="9.5" fill="#64748b" class="node-sub">Document Libraries</text>
+            <text x="14" y="72" font-size="9.5" fill="#64748b" class="node-sub">MS Graph API ·</text>
+            <text x="14" y="86" font-size="9.5" fill="#64748b" class="node-sub">Sites.Selected (Read)</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Bottom Service & Connection Inspector -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm transition-colors duration-200" id="inspector-card">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <!-- Column 1: Service Summary -->
+        <div>
+          <div class="flex flex-wrap items-center gap-2 mb-1.5">
+            <span id="ins-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wide bg-sky-100 text-sky-700">Compute · Core Hub</span>
+            <span id="ins-boundary" class="text-[11px] font-medium text-slate-500">Azure VNet · Private App Subnet</span>
+          </div>
+          <h2 id="ins-title" class="text-base font-bold text-slate-900">Azure Container Apps (FastAPI)</h2>
+          <p id="ins-desc" class="text-xs text-slate-600 mt-1.5 leading-relaxed"></p>
+        </div>
+
+        <!-- Column 2: Connections (Inbound & Outbound) -->
+        <div class="border-t lg:border-t-0 lg:border-l border-slate-200 pt-3 lg:pt-0 lg:pl-5" id="ins-conn-col">
+          <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Service Connections</h3>
+          <div id="ins-connections" class="space-y-1.5 text-xs"></div>
+        </div>
+
+        <!-- Column 3: Security & Local Dev -->
+        <div class="border-t lg:border-t-0 lg:border-l border-slate-200 pt-3 lg:pt-0 lg:pl-5 space-y-3" id="ins-meta-col">
+          <div>
+            <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Security &amp; Network</h3>
+            <p id="ins-sec" class="text-xs text-slate-600 leading-relaxed"></p>
+          </div>
+          <div>
+            <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Local Dev Equivalent</h3>
+            <p id="ins-local" class="text-xs text-slate-600 leading-relaxed"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI Foundry Deep-Dive: GPT-6.2 Sol Pricing (Cached Input) & Zero-Training Privacy Controls -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm transition-colors duration-200" id="foundry-guide-card">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wide bg-violet-100 text-violet-700">Azure AI Foundry Deep-Dive</span>
+          <h2 class="text-base font-bold mt-1" id="guide-title">Allowed Model: GPT-6.2 Sol (Global) · Canada Central Pricing (CAD) &amp; No-Training Controls</h2>
+        </div>
+        <span class="text-xs text-slate-500">1 USD = 1.4315 CAD · Data Zone is N/A &amp; Batching is not provided by Azure — use GlobalStandard + Cached Input</span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Left: GPT-6.2 Sol CAD Pricing & Cached Input Savings Table -->
+        <div class="lg:col-span-7 overflow-x-auto">
+          <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">GPT-6.2 Sol Pricing &amp; Cached Input Savings (per 1M tokens · CAD)</h3>
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500">
+                <th class="py-2 pr-3 font-semibold">Tier / Context</th>
+                <th class="py-2 pr-3 font-semibold">Std Input</th>
+                <th class="py-2 pr-3 font-semibold">Cached Input (~95% off)</th>
+                <th class="py-2 pr-3 font-semibold">Cache Write (30m / 12hr)</th>
+                <th class="py-2 font-semibold">Std Output</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100" id="model-table-body">
+              <tr>
+                <td class="py-2.5 pr-3 font-semibold"><span class="px-2 py-0.5 rounded-md bg-violet-50 text-violet-700 font-semibold">GPT-6.2 Sol</span> Short (Global)</td>
+                <td class="py-2.5 pr-3 font-mono">$2.87</td>
+                <td class="py-2.5 pr-3 font-mono text-emerald-600 font-semibold">$0.15</td>
+                <td class="py-2.5 pr-3 font-mono">$3.58 / $7.16</td>
+                <td class="py-2.5 font-mono">$14.32</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 pr-3 font-semibold"><span class="px-2 py-0.5 rounded-md bg-violet-50 text-violet-700 font-semibold">GPT-6.2 Sol</span> Long (Global)</td>
+                <td class="py-2.5 pr-3 font-mono">$5.73</td>
+                <td class="py-2.5 pr-3 font-mono text-emerald-600 font-semibold">$0.29</td>
+                <td class="py-2.5 pr-3 font-mono">$7.16 / $14.32</td>
+                <td class="py-2.5 font-mono">$21.48</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="mt-3 p-3 rounded-xl border border-emerald-200 bg-emerald-50/60 text-xs text-slate-700 flex flex-wrap items-center justify-between gap-2" id="cache-savings-callout">
+            <div>
+              <strong>Cached Input Savings (per 1M repeated input tokens, Short):</strong>
+              Standard <strong>$2.87 CAD</strong> → Cached Input <strong class="text-emerald-700">$0.15 CAD</strong>
+            </div>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white font-bold text-[10px]">Saves $2.72 CAD (~95% off)</span>
+          </div>
+          <p class="mt-2 text-[11px] text-slate-500">
+            Note: <strong>Batching is not provided by Azure for GPT-6.2 Sol.</strong> Cost optimization relies on <strong>Prompt Caching (Cached Input)</strong> for repeated system prompts and questionnaire templates. In your tenant, only <strong>GPT-6.2</strong> and <strong>GPT-6.2 Sol</strong> are listed, and only <strong>GPT-6.2 Sol</strong> is provided by Azure AI Foundry.
+          </p>
+        </div>
+
+        <!-- Right: No Model Training & Zero Data Retention Checklist -->
+        <div class="lg:col-span-5 border-t lg:border-t-0 lg:border-l border-slate-200 pt-4 lg:pt-0 lg:pl-5">
+          <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">No Model Training &amp; Zero Data Retention (ZDR) Checklist</h3>
+          <ul class="space-y-2 text-xs text-slate-600" id="privacy-list">
+            <li class="flex items-start gap-2">
+              <span class="text-emerald-600 font-bold mt-0.5">✓</span>
+              <span><strong>Zero Training Guarantee (Default):</strong> Under the Azure DPA, prompts, completions, and files sent to <em>Models Sold by Azure</em> are <strong>never</strong> used to train Microsoft or third-party foundation models, and are never shared with OpenAI.</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="text-emerald-600 font-bold mt-0.5">✓</span>
+              <span><strong>Use Stateless Inference Only:</strong> Call stateless Chat Completions; avoid optional stateful Threads / Stored Completions so prompts aren't persisted in Foundry storage.</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="text-emerald-600 font-bold mt-0.5">✓</span>
+              <span><strong>Disable Abuse-Monitoring Storage (True ZDR):</strong> Apply for <em>Modified Abuse Monitoring</em> and verify <code class="px-1 py-0.5 rounded bg-slate-100 text-slate-800 font-mono text-[11px]">ContentLogging: false</code> in the Foundry resource JSON so flagged prompts are never retained for human review.</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="text-emerald-600 font-bold mt-0.5">✓</span>
+              <span><strong>Network &amp; Residency Pinning:</strong> Disable public network access (Private Endpoint only), use <em>GlobalStandard</em> with Private Endpoints, and enable Customer-Managed Keys (CMK) via Key Vault.</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Executive Summary: When AI Gets Called -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm transition-colors duration-200" id="ai-triggers-card">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wide bg-sky-100 text-sky-700">Executive Overview</span>
+          <h2 class="text-base font-bold mt-1" id="triggers-title">When AI Gets Called (Simple Lifecycle)</h2>
+        </div>
+        <span class="text-xs text-slate-500">Event-driven · No background polling · Human-in-the-loop</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70">
+          <div class="font-bold text-sky-700 mb-1">1. App Onboarding</div>
+          <p class="text-slate-600 leading-relaxed">Triggered when an application is onboarded and its documentation is ingested from <strong>Confluence</strong>, <strong>SharePoint</strong>, or direct uploads.</p>
+        </div>
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70">
+          <div class="font-bold text-violet-700 mb-1">2. Automatic Assessment</div>
+          <p class="text-slate-600 leading-relaxed">Runs automatically once all input sources (<strong>Confluence</strong>, <strong>SharePoint</strong>, and <strong>app info</strong>) are collected and parsed locally.</p>
+        </div>
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70">
+          <div class="font-bold text-emerald-700 mb-1">3. Manual Run</div>
+          <p class="text-slate-600 leading-relaxed">Triggered on-demand whenever an architect clicks <strong>Run Assessment</strong> to re-evaluate updated answers or review AI-assisted insights.</p>
+        </div>
+      </div>
+
+      <div class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+        <span><strong>What AI receives:</strong> Extracted text from Confluence/SharePoint + sanitized app metadata (answers, infra counts, cloud policy).</span>
+        <span class="text-emerald-600 font-semibold">0 AI calls when browsing, editing answers, or exporting reports.</span>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Service metadata & exact connection map
+    const SERVICES = {
+      users: {
+        badge: "Clients · Edge",
+        badgeClass: "bg-sky-100 text-sky-700",
+        boundary: "Public Internet (TLS 1.3)",
+        title: "Users (Architects & Admins)",
+        desc: "Cloud architects, discovery analysts, and program administrators accessing the Discover & Assessment web app to upload docs, configure connectors, resolve conflicts, and review 6R dispositions.",
+        sec: "Authenticated via Microsoft Entra ID OIDC SSO; role-based permissions enforced on every API route.",
+        local: "Local browser accessing http://localhost:5173.",
+        connections: [
+          { dir: "OUT", target: "Azure Static Web Apps", proto: "HTTPS / TLS 1.3" },
+          { dir: "BI", target: "Microsoft Entra ID", proto: "OIDC SSO Login" }
+        ]
+      },
+      entra: {
+        badge: "Identity & Auth",
+        badgeClass: "bg-emerald-100 text-emerald-700",
+        boundary: "Global Identity Plane",
+        title: "Microsoft Entra ID",
+        desc: "Provides enterprise SSO for users and Managed Identity / Service Principal OAuth2 tokens for backend calls to Azure AI Foundry and SharePoint Online (Microsoft Graph).",
+        sec: "Eliminates static API keys in production via Managed Identity and workload identity federation.",
+        local: "Optional local JWT + demo role switcher (ASSESSMENT_AUTH_REQUIRED=false); supports SP or API key for Foundry.",
+        connections: [
+          { dir: "BI", target: "Users", proto: "OIDC SSO Authentication" },
+          { dir: "IN", target: "Azure Container Apps", proto: "Managed Identity / OAuth2 Token Exchange" }
+        ]
+      },
+      swa: {
+        badge: "Frontend · Edge",
+        badgeClass: "bg-sky-100 text-sky-700",
+        boundary: "Azure Edge Hosting",
+        title: "Azure Static Web Apps",
+        desc: "Hosts the React 19 + TypeScript + Vite SPA for Discover & Assessment, including Integrations (Confluence/SharePoint), Questionnaires, Extractions Review, Assessment Detail, and Admin Foundry Settings.",
+        sec: "HTTPS only; passes Bearer JWT to FastAPI. Never receives raw Foundry keys, PATs, or client secrets.",
+        local: "Vite dev server on http://localhost:5173 (proxies /api to :8000).",
+        connections: [
+          { dir: "IN", target: "Users", proto: "HTTPS / TLS 1.3" },
+          { dir: "OUT", target: "Azure Container Apps", proto: "REST API (/api/assessment/*) · Bearer JWT" }
+        ]
+      },
+      aca: {
+        badge: "Compute · Core Hub",
+        badgeClass: "bg-sky-100 text-sky-700",
+        boundary: "Azure VNet · Private App Subnet",
+        title: "Azure Container Apps (FastAPI)",
+        desc: "Central application tier running the deterministic 7-agent rule engine, document parser, Confluence/SharePoint connectors, Azure AI Foundry client, and hybrid AI agents.",
+        sec: "Isolated in a private VNet subnet; connects to Key Vault, Foundry, DB, and Blob exclusively over Private Endpoints.",
+        local: "uvicorn app.main:app --reload on http://127.0.0.1:8000.",
+        connections: [
+          { dir: "IN", target: "Azure Static Web Apps", proto: "REST API · Bearer JWT" },
+          { dir: "OUT", target: "Microsoft Entra ID", proto: "Managed Identity Tokens" },
+          { dir: "OUT", target: "Azure Key Vault", proto: "Private Endpoint · Secrets" },
+          { dir: "OUT", target: "Confluence & SharePoint", proto: "Read-Only REST / MS Graph" },
+          { dir: "OUT", target: "Azure AI Content Safety", proto: "Private Endpoint · JSON Prompts" },
+          { dir: "OUT", target: "PostgreSQL / Blob / Monitor", proto: "Private Endpoints & Telemetry" }
+        ]
+      },
+      kv: {
+        badge: "Secrets & Encryption",
+        badgeClass: "bg-emerald-100 text-emerald-700",
+        boundary: "Azure VNet · Private Endpoint",
+        title: "Azure Key Vault",
+        desc: "Stores Customer-Managed Keys (CMK) for Foundry/DB/Blob encryption, Confluence PATs, SharePoint client secrets, and the Fernet encryption master key. With Managed Identity, static Foundry API keys aren't even needed.",
+        sec: "Write-only from Admin UI; secrets are never returned by GET endpoints (only secret_configured: true).",
+        local: "Fernet-encrypted db.integration_secrets table using SECRETS_ENCRYPTION_KEY or .assessment_secrets.json.",
+        connections: [
+          { dir: "IN", target: "Azure Container Apps", proto: "Managed Identity · Read Secrets" }
+        ]
+      },
+      "foundry-hub": {
+        badge: "Foundry Control Plane",
+        badgeClass: "bg-violet-100 text-violet-700",
+        boundary: "Azure AI Foundry · Resource & Project",
+        title: "Azure AI Foundry Resource & Project",
+        desc: "Top-level Azure governance container that enforces Entra RBAC (Foundry User / Managed Identity), Private Endpoint networking, Data Zone residency, token quota caps, and Modified Abuse Monitoring (ContentLogging=false).",
+        sec: "Disable public network access; enforce Azure Policy to allow only approved budget models (Models Sold by Azure) and verify ContentLogging=false for true ZDR.",
+        local: "Configured via Admin → Foundry Settings (endpoint URL, deployment name, and external_ai_processing_allowed gate).",
+        connections: [
+          { dir: "IN", target: "Microsoft Entra ID", proto: "RBAC (Foundry User) & Managed Identity" },
+          { dir: "OUT", target: "Foundry Data Plane", proto: "Governs Safety, Inference & Evals" }
+        ]
+      },
+      safety: {
+        badge: "AI Guardrails",
+        badgeClass: "bg-violet-100 text-violet-700",
+        boundary: "Azure AI Foundry · Private Endpoint",
+        title: "Azure AI Content Safety & Prompt Shields",
+        desc: "Screens untrusted document text (PDFs, Confluence HTML) in real time for indirect prompt-injection attacks before forwarding structured prompts to model inference.",
+        sec: "Runs statelessly; paired with <UNTRUSTED_DATA> delimiters, allowlisted template keys, and Pydantic schema validation.",
+        local: "extraction.injection_warnings() regex scanner + strict system prompt framing.",
+        connections: [
+          { dir: "IN", target: "Azure Container Apps", proto: "Private Endpoint · Managed ID" },
+          { dir: "OUT", target: "Model Router & Inference", proto: "Screened JSON Prompts" }
+        ]
+      },
+      foundry: {
+        badge: "Foundry Inference",
+        badgeClass: "bg-violet-100 text-violet-700",
+        boundary: "Azure AI Foundry · GlobalStandard (No Batch API)",
+        title: "Model Inference — GPT-6.2 Sol (Global)",
+        desc: "Only GPT-6.2 Sol (Global) is permitted in this deployment (Data Zone is N/A and Batching is not provided by Azure for this model). Short context is $2.87 / $14.32 CAD per 1M input/output tokens (cached input $0.15 CAD); long context is $5.73 / $21.48 CAD (cached input $0.29 CAD). Rely on Cached Input for cost savings on repeated prompts.",
+        sec: "Stateless Chat Completions only; under Azure DPA, prompts and outputs are NEVER used to train foundation models and are never shared with OpenAI.",
+        local: "Called over HTTPS via httpx.AsyncClient (mocked offline in unit tests).",
+        connections: [
+          { dir: "IN", target: "AI Content Safety", proto: "Screened Structured Prompts" },
+          { dir: "OUT", target: "Foundry Evaluations & Tracing", proto: "Response Metadata & Token Counts" }
+        ]
+      },
+      evals: {
+        badge: "Foundry Observability",
+        badgeClass: "bg-violet-100 text-violet-700",
+        boundary: "Azure AI Foundry · Project Scope",
+        title: "Foundry Evaluations & OpenTelemetry Tracing",
+        desc: "Runs automated groundedness, extraction accuracy, and JSON schema adherence evaluations, and exports token/latency telemetry to Azure Monitor to prevent runaway spend.",
+        sec: "Configured to emit metadata, token counts, and latency metrics only — redacts/omits raw customer document text from logs.",
+        local: "Structured execution logs in run['log'] and token/latency telemetry in run['ai_metadata'].",
+        connections: [
+          { dir: "IN", target: "Model Router & Inference", proto: "Inference Metrics & Eval Runs" },
+          { dir: "OUT", target: "Azure Monitor", proto: "OpenTelemetry · Tokens & Latency" }
+        ]
+      },
+      db: {
+        badge: "Operational Database",
+        badgeClass: "bg-amber-100 text-amber-700",
+        boundary: "Private Endpoint",
+        title: "Azure Database for PostgreSQL / Cosmos DB",
+        desc: "Persists migration programs, applications, questionnaire templates & answers, evidence references, document extractions, conflicts, assessment runs, and immutable audit logs.",
+        sec: "Program-scoped RBAC queries; private network access only; encrypted at rest and in transit.",
+        local: "SQLite document store at backend/data/assessment.sqlite.",
+        connections: [
+          { dir: "IN", target: "Azure Container Apps", proto: "Private Endpoint · Operational Data" }
+        ]
+      },
+      blob: {
+        badge: "Document Storage",
+        badgeClass: "bg-amber-100 text-amber-700",
+        boundary: "Private Endpoint",
+        title: "Azure Blob Storage",
+        desc: "Stores immutable raw uploaded documents (PDF, DOCX, XLSX, CSV, TXT) and Confluence HTML snapshots with configurable retention policies.",
+        sec: "Server-side encryption at rest; private container accessible only through FastAPI.",
+        local: "Local filesystem directory at backend/data/assessment_uploads/.",
+        connections: [
+          { dir: "IN", target: "Azure Container Apps", proto: "Private Endpoint · Raw Documents" }
+        ]
+      },
+      monitor: {
+        badge: "Observability",
+        badgeClass: "bg-blue-100 text-blue-700",
+        boundary: "Azure Telemetry Plane",
+        title: "Azure Monitor & Application Insights",
+        desc: "Tracks AI agent latency, prompt/completion token spend, budget alerts, evaluation scores, deterministic fallback alerts, and connector errors.",
+        sec: "Logs operational metadata & token counts only — never logs raw secrets or sensitive customer document text.",
+        local: "Structured execution logs in run['log'] and telemetry in run['ai_metadata'].",
+        connections: [
+          { dir: "IN", target: "Azure Container Apps", proto: "App Logs, Errors & Run Telemetry" },
+          { dir: "IN", target: "Foundry Evaluations & Tracing", proto: "OpenTelemetry · Tokens & Latency" }
+        ]
+      },
+      confluence: {
+        badge: "External Source",
+        badgeClass: "bg-rose-100 text-rose-700",
+        boundary: "Outbound Read-Only",
+        title: "Confluence (Cloud / Data Center / Synthetic)",
+        desc: "Read-only connector to browse wiki spaces, child pages, and attachments, then ingest HTML/files into an application's evidence pipeline. Includes built-in Synthetic Demo Wiki mode.",
+        sec: "Read-only PAT/OAuth permissions; ingested HTML is treated as untrusted data and scanned for prompt injection.",
+        local: "Synthetic Demo mode runs 100% locally with zero Atlassian credentials.",
+        connections: [
+          { dir: "IN", target: "Azure Container Apps", proto: "Read-Only REST API v1" }
+        ]
+      },
+      sharepoint: {
+        badge: "External Source",
+        badgeClass: "bg-rose-100 text-rose-700",
+        boundary: "Outbound Read-Only",
+        title: "SharePoint Online (Microsoft Graph)",
+        desc: "Read-only Microsoft Graph connector for browsing SharePoint document libraries and site pages and ingesting them into the discovery pipeline.",
+        sec: "Least-privilege Entra Sites.Selected (read) scoped to a single site; client secret stored in Key Vault.",
+        local: "Same httpx Graph client (requires reachable Graph API + app registration).",
+        connections: [
+          { dir: "IN", target: "Azure Container Apps", proto: "Microsoft Graph API (Sites.Selected)" }
+        ]
+      }
+    };
+
+    let selectedId = null;
+    let activeFilter = "all";
+    let isDark = false;
+
+    const nodes = document.querySelectorAll(".arch-node");
+    const conns = document.querySelectorAll(".conn-group");
+    const resetBtn = document.getElementById("reset-selection");
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.remove("hidden");
+      setTimeout(() => toast.classList.add("hidden"), 2200);
+    }
+
+    function updateInspector(id) {
+      const svc = SERVICES[id];
+      if (!svc) return;
+
+      const badgeEl = document.getElementById("ins-badge");
+      badgeEl.textContent = svc.badge;
+      badgeEl.className = `px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wide ${svc.badgeClass}`;
+
+      document.getElementById("ins-boundary").textContent = svc.boundary;
+      document.getElementById("ins-title").textContent = svc.title;
+      document.getElementById("ins-desc").textContent = svc.desc;
+      document.getElementById("ins-sec").textContent = svc.sec;
+      document.getElementById("ins-local").textContent = svc.local;
+
+      const connList = document.getElementById("ins-connections");
+      connList.innerHTML = svc.connections.map(c => {
+        const dirBadge = c.dir === "IN"
+          ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold text-[10px]">IN</span>`
+          : c.dir === "OUT"
+          ? `<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-700 font-bold text-[10px]">OUT</span>`
+          : `<span class="px-1.5 py-0.5 rounded bg-violet-100 text-violet-700 font-bold text-[10px]">BI</span>`;
+        return `
+          <div class="flex items-center justify-between gap-2 py-1 border-b border-slate-100 dark:border-slate-800 last:border-0">
+            <div class="flex items-center gap-2 min-w-0">
+              ${dirBadge}
+              <span class="font-semibold truncate">${c.target}</span>
+            </div>
+            <span class="text-[11px] text-slate-500 shrink-0">${c.proto}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function applyHighlight() {
+      // Case 1: Specific service selected
+      if (selectedId) {
+        resetBtn.classList.remove("hidden");
+        const connectedNodes = new Set([selectedId]);
+
+        conns.forEach(c => {
+          const isMatch = c.dataset.from === selectedId || c.dataset.to === selectedId;
+          c.classList.toggle("active", isMatch);
+          c.classList.toggle("dimmed", !isMatch);
+          if (isMatch) {
+            connectedNodes.add(c.dataset.from);
+            connectedNodes.add(c.dataset.to);
+          }
+        });
+
+        nodes.forEach(n => {
+          const id = n.dataset.id;
+          n.classList.toggle("active", id === selectedId);
+          n.classList.toggle("dimmed", !connectedNodes.has(id));
+        });
+        return;
+      }
+
+      // Case 2: Category filter active
+      resetBtn.classList.add("hidden");
+      if (activeFilter === "all") {
+        conns.forEach(c => { c.classList.remove("active", "dimmed"); });
+        nodes.forEach(n => { n.classList.remove("active", "dimmed"); });
+        return;
+      }
+
+      const activeNodes = new Set();
+      conns.forEach(c => {
+        const isMatch = c.dataset.cat === activeFilter;
+        c.classList.toggle("active", isMatch);
+        c.classList.toggle("dimmed", !isMatch);
+        if (isMatch) {
+          activeNodes.add(c.dataset.from);
+          activeNodes.add(c.dataset.to);
+        }
+      });
+
+      nodes.forEach(n => {
+        n.classList.remove("active");
+        n.classList.toggle("dimmed", !activeNodes.has(n.dataset.id));
+      });
+    }
+
+    // Node click events
+    nodes.forEach(node => {
+      node.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const id = node.dataset.id;
+        selectedId = (selectedId === id) ? null : id;
+        if (selectedId) {
+          updateInspector(selectedId);
+        }
+        applyHighlight();
+      });
+    });
+
+    // Click empty SVG background to clear selection
+    document.getElementById("arch-svg").addEventListener("click", () => {
+      if (selectedId) {
+        selectedId = null;
+        applyHighlight();
+      }
+    });
+
+    resetBtn.addEventListener("click", () => {
+      selectedId = null;
+      applyHighlight();
+    });
+
+    // Filter pills
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeFilter = btn.dataset.filter;
+        selectedId = null;
+        document.querySelectorAll(".filter-btn").forEach(b => {
+          const isCurrent = b === btn;
+          b.className = isCurrent
+            ? "filter-btn px-2.5 py-1.5 rounded-lg bg-sky-600 text-white shadow-sm transition"
+            : `filter-btn px-2.5 py-1.5 rounded-lg ${isDark ? "text-slate-300 hover:text-white" : "text-slate-600 hover:text-slate-900"} transition`;
+        });
+        applyHighlight();
+      });
+    });
+
+    // Light / Dark Mode Toggle
+    document.getElementById("theme-toggle").addEventListener("click", () => {
+      isDark = !isDark;
+      const body = document.getElementById("app-body");
+      const header = document.getElementById("app-header");
+      const diagramCard = document.getElementById("diagram-card");
+      const legendBar = document.getElementById("legend-bar");
+      const inspectorCard = document.getElementById("inspector-card");
+      const foundryGuideCard = document.getElementById("foundry-guide-card");
+      const aiTriggersCard = document.getElementById("ai-triggers-card");
+      const filterBar = document.getElementById("filter-bar");
+      const themeIcon = document.getElementById("theme-icon");
+      const themeText = document.getElementById("theme-text");
+
+      body.classList.toggle("dark-canvas", isDark);
+      body.classList.toggle("bg-slate-50", !isDark);
+      body.classList.toggle("text-slate-900", !isDark);
+
+      header.classList.toggle("bg-slate-900", isDark);
+      header.classList.toggle("border-slate-800", isDark);
+      header.classList.toggle("bg-white", !isDark);
+      header.classList.toggle("border-slate-200", !isDark);
+
+      diagramCard.classList.toggle("bg-slate-900", isDark);
+      diagramCard.classList.toggle("border-slate-800", isDark);
+      diagramCard.classList.toggle("bg-white", !isDark);
+      diagramCard.classList.toggle("border-slate-200", !isDark);
+
+      legendBar.classList.toggle("bg-slate-900/90", isDark);
+      legendBar.classList.toggle("border-slate-800", isDark);
+      legendBar.classList.toggle("bg-slate-50/70", !isDark);
+      legendBar.classList.toggle("border-slate-200", !isDark);
+
+      inspectorCard.classList.toggle("bg-slate-900", isDark);
+      inspectorCard.classList.toggle("border-slate-800", isDark);
+      inspectorCard.classList.toggle("bg-white", !isDark);
+      inspectorCard.classList.toggle("border-slate-200", !isDark);
+
+      foundryGuideCard.classList.toggle("bg-slate-900", isDark);
+      foundryGuideCard.classList.toggle("border-slate-800", isDark);
+      foundryGuideCard.classList.toggle("bg-white", !isDark);
+      foundryGuideCard.classList.toggle("border-slate-200", !isDark);
+
+      aiTriggersCard.classList.toggle("bg-slate-900", isDark);
+      aiTriggersCard.classList.toggle("border-slate-800", isDark);
+      aiTriggersCard.classList.toggle("bg-white", !isDark);
+      aiTriggersCard.classList.toggle("border-slate-200", !isDark);
+
+      filterBar.classList.toggle("bg-slate-800", isDark);
+      filterBar.classList.toggle("border-slate-700", isDark);
+      filterBar.classList.toggle("bg-slate-100", !isDark);
+      filterBar.classList.toggle("border-slate-200", !isDark);
+
+      document.getElementById("ins-title").classList.toggle("text-white", isDark);
+      document.getElementById("ins-title").classList.toggle("text-slate-900", !isDark);
+      document.getElementById("guide-title").classList.toggle("text-white", isDark);
+      document.getElementById("guide-title").classList.toggle("text-slate-900", !isDark);
+      document.getElementById("triggers-title").classList.toggle("text-white", isDark);
+      document.getElementById("triggers-title").classList.toggle("text-slate-900", !isDark);
+      document.getElementById("ins-desc").classList.toggle("text-slate-300", isDark);
+      document.getElementById("ins-sec").classList.toggle("text-slate-300", isDark);
+      document.getElementById("ins-local").classList.toggle("text-slate-300", isDark);
+      document.getElementById("legend-items").classList.toggle("text-slate-300", isDark);
+      document.getElementById("legend-items").classList.toggle("text-slate-600", !isDark);
+      document.getElementById("privacy-list").classList.toggle("text-slate-300", isDark);
+      document.getElementById("privacy-list").classList.toggle("text-slate-600", !isDark);
+
+      themeIcon.textContent = isDark ? "☀️" : "🌙";
+      themeText.textContent = isDark ? "Light" : "Dark";
+    });
+
+    // Helper: Serialize SVG with inline styles for clean export
+    function getExportableSvgString() {
+      const svg = document.getElementById("arch-svg");
+      const clone = svg.cloneNode(true);
+      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      // Reset any dimming for export
+      clone.querySelectorAll(".dimmed").forEach(el => el.classList.remove("dimmed"));
+      return new XMLSerializer().serializeToString(clone);
+    }
+
+    // Export as SVG
+    document.getElementById("export-svg").addEventListener("click", () => {
+      try {
+        const svgStr = getExportableSvgString();
+        const blob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "azure-services-architecture.svg";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast("Downloaded azure-services-architecture.svg");
+      } catch (err) {
+        showToast("Could not export SVG.");
+      }
+    });
+
+    // Export as High-Res PNG
+    document.getElementById("export-png").addEventListener("click", () => {
+      try {
+        const svgStr = getExportableSvgString();
+        const blob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const scale = 2; // 2x retina crispness
+          canvas.width = 1360 * scale;
+          canvas.height = 880 * scale;
+          const ctx = canvas.getContext("2d");
+          ctx.scale(scale, scale);
+          ctx.drawImage(img, 0, 0, 1360, 880);
+          URL.revokeObjectURL(url);
+          const pngUrl = canvas.toDataURL("image/png");
+          const a = document.createElement("a");
+          a.href = pngUrl;
+          a.download = "azure-services-architecture.png";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          showToast("Downloaded high-res azure-services-architecture.png");
+        };
+        img.src = url;
+      } catch (err) {
+        showToast("Could not export PNG.");
+      }
+    });
+
+    // Initialize inspector with the core hub (Azure Container Apps)
+    updateInspector("aca");
+  </script>
+</body>
+</html>
